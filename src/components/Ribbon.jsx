@@ -98,7 +98,7 @@ function Ribbon({
   const EMOJIS = ['⭐','🌟','🎉','🎈','🏆','🚀','🌈','☀️','🌙','🐶','🐱','🦁','🐸','🌸','🌻','🍎','⚽','🎨','📚','✏️','💡','❤️','👍','🙌','🎵','🍀','🔥','✨','🎁','🏅'];
 
   const rbButton = (icon, text, onClick, active) => (
-    <button className={`rb-btn ${active ? 'active' : ''}`} onClick={onClick}>
+    <button data-tool={text.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/-$/g,'')} className={`rb-btn ${active ? 'active' : ''}`} onClick={onClick}>
       <span className="icon">{icon}</span>
       <span>{text}</span>
     </button>
@@ -109,7 +109,9 @@ function Ribbon({
       <div className="ribbon-tabs">
         {['home', 'insert', 'design', 'transitions', 'animations', 'slideshow', 'view', 'file'].map(tab => (
           <button 
-            key={tab} 
+            key={tab}
+            data-tab={tab}
+            aria-pressed={activeTab === tab}
             className={`ribbon-tab ${activeTab === tab ? 'active' : ''}`}
             onClick={() => setActiveTab(tab)}
           >
@@ -142,25 +144,25 @@ function Ribbon({
 
             <div className="rb-group">
               <div style={{ display: 'flex', gap: '6px' }}>
-                {rbButton('🔤', 'Text Box', () => addElement({ id: Math.random().toString(36).slice(2), type:'text', x:150, y:150, w:300, h:60, content:'', placeholder:'Type here', animation:'none' }))}
+                {rbButton('🔤', 'Text Box', () => addElement({ id: Math.random().toString(36).slice(2), type:'text', x:150, y:150, w:400, h:90, content:'', placeholder:'Write your idea here',fontSize:28,color:'#3b305e', animation:'none' }))}
               </div>
               <span className="rb-label">Insert</span>
             </div>
 
             {selectedElement && selectedElement.type === 'text' && (
-              <div className="rb-group">
+              <div className="rb-group" data-tool="font-tools">
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
-                  <select 
+                  <select aria-label="Font family"
                     className="rb-select" 
                     value={selectedElement.fontFamily || 'Calibri'}
                     onChange={(e) => updateCurrentSlide({
                       elements: currentSlide.elements.map(el => el.id === selectedElementId ? { ...el, fontFamily: e.target.value } : el)
                     })}
                   >
-                    {['Calibri','Candara','Arial','Georgia','Verdana','Times New Roman','Courier New','Comic Sans MS'].map(f => <option key={f} value={f}>{f}</option>)}
+                    {[...new Set([selectedElement.fontFamily || 'Calibri','Calibri','Candara','Arial','Georgia','Verdana','Times New Roman','Courier New','Comic Sans MS'])].map(f => <option key={f} value={f}>{f}</option>)}
                   </select>
 
-                  <select 
+                  <select aria-label="Font size"
                     className="rb-select" 
                     value={selectedElement.fontSize || 20}
                     onChange={(e) => updateCurrentSlide({
@@ -168,7 +170,7 @@ function Ribbon({
                     })}
                     style={{ width: '64px' }}
                   >
-                    {[8,10,12,14,16,18,20,24,28,32,36,40,44,48,54,60,66,72,80,96].map(sz => <option key={sz} value={sz}>{sz}</option>)}
+                    {[...new Set([selectedElement.fontSize || 20,8,10,12,14,16,18,20,24,28,32,36,40,44,48,54,60,66,72,80,96])].sort((a,b)=>a-b).map(sz => <option key={sz} value={sz}>{sz}</option>)}
                   </select>
 
                   <input 
@@ -181,12 +183,12 @@ function Ribbon({
                     })}
                   />
                 </div>
-                <span className="rb-label">Font</span>
+                <span className="rb-label">Font & colour</span>
               </div>
             )}
 
             {selectedElement && selectedElement.type === 'text' && (
-              <div className="rb-group">
+              <div className="rb-group" data-tool="style-tools">
                 <div style={{ display: 'flex', gap: '4px' }}>
                   {rbButton('𝐁', 'Bold', () => updateCurrentSlide({
                     elements: currentSlide.elements.map(el => el.id === selectedElementId ? { ...el, bold: !el.bold } : el)
@@ -203,7 +205,7 @@ function Ribbon({
             )}
 
             {selectedElement && selectedElement.type === 'text' && (
-              <div className="rb-group">
+              <div className="rb-group" data-tool="alignment-tools">
                 <div style={{ display: 'flex', gap: '4px' }}>
                   {[['≡', 'left', 'Align Left'], ['≡', 'center', 'Center'], ['≡', 'right', 'Right'], ['≡', 'justify', 'Justify']].map(([icon, val, label], i) => (
                     <button
@@ -218,7 +220,7 @@ function Ribbon({
                       <span className="icon">
                         {val === 'left' ? '⬅' : val === 'center' ? '↔' : val === 'right' ? '➡' : '⬌'}
                       </span>
-                      <span>{label.split(' ')[0]}</span>
+                      <span>{label}</span>
                     </button>
                   ))}
                 </div>
@@ -242,13 +244,18 @@ function Ribbon({
 
         {activeTab === 'insert' && (
           <>
-            <div className="rb-group">
+            <div className="rb-group" data-tool="insert-text">
               <div style={{ display: 'flex', gap: '6px' }}>
-                {rbButton('🔤', 'Text Box', () => addElement({ id: Math.random().toString(36).slice(2), type:'text', x:150, y:150, w:300, h:60, content:'', placeholder:'Type here', animation:'none' }))}
+                {rbButton('🔤', 'Text Box', () => addElement({ id: Math.random().toString(36).slice(2), type:'text', x:150, y:150, w:400, h:90, content:'', placeholder:'Write your idea here',fontSize:28,color:'#3b305e', animation:'none' }))}
               </div>
               <span className="rb-label">Text</span>
             </div>
 
+            <div className="rb-group"><div style={{display:'flex',gap:6}}>
+              {rbButton('W', 'WordArt', () => addElement({id:Math.random().toString(36).slice(2),type:'text',x:150,y:140,w:620,h:110,content:'My wonderful world',fontSize:54,fontFamily:'Arial',bold:true,color:'#7547bd',align:'center',wordArt:true,animation:'none'}))}
+              {rbButton('☷', 'Bullet List', () => addElement({id:Math.random().toString(36).slice(2),type:'text',x:150,y:180,w:600,h:210,content:'<div>• My first idea</div><div>• Another great idea</div><div>• One more thing to share</div>',fontSize:28,fontFamily:'Arial',color:'#3b305e',animation:'none'}))}
+              {rbButton('1.', 'Numbered List', () => addElement({id:Math.random().toString(36).slice(2),type:'text',x:150,y:180,w:600,h:210,content:'<div>1. Start with an idea</div><div>2. Add your own words</div><div>3. Share your story</div>',fontSize:28,fontFamily:'Arial',color:'#3b305e',animation:'none'}))}
+            </div><span className="rb-label">Creative words & lists</span></div>
             <div className="rb-group">
               <div style={{ display: 'flex', gap: '6px' }}>
                 {rbButton('🖼️', 'Picture', () => handleMediaUpload('image'))}
@@ -256,7 +263,7 @@ function Ribbon({
               <span className="rb-label">Images</span>
             </div>
 
-            <div className="rb-group">
+            <div className="rb-group" data-tool="shapes">
               <div style={{ display: 'flex', gap: '6px' }}>
                 {[['▭','rect'],['⬤','circle'],['▲','triangle'],['★','star']].map(([icon,type])=>(
                   <React.Fragment key={type}>
@@ -281,7 +288,7 @@ function Ribbon({
               <span className="rb-label">Stickers</span>
             </div>
 
-            <div className="rb-group">
+            <div className="rb-group" data-tool="media">
               <div style={{ display: 'flex', gap: '6px' }}>
                 {rbButton('🔊', 'Audio', () => handleMediaUpload('audio'))}
                 {rbButton('📹', 'Video', () => handleMediaUpload('video'))}
@@ -299,11 +306,11 @@ function Ribbon({
                 {Object.entries(THEMES).map(([key, t]) => {
                   const isActive = currentSlide && currentSlide.theme === key;
                   return (
-                    <div
+                    <button type="button" aria-label={`Choose ${t.label} theme`}
                       key={key}
                       className={`design-theme-card ${isActive ? 'active' : ''}`}
                       title={t.label}
-                      onClick={() => updateCurrentSlide({ theme: key, customBg: null })}
+                      onClick={() => updateCurrentSlide({ theme: key, customBg: null,backgroundImage:null })}
                     >
                       <div className={`design-thumb ${t.cls}`}>
                         <div className="design-thumb-title" style={{ background: t.accent }} />
@@ -313,7 +320,7 @@ function Ribbon({
                         </div>
                       </div>
                       <span className="design-theme-label">{t.label}</span>
-                    </div>
+                    </button>
                   );
                 })}
               </div>
@@ -321,7 +328,7 @@ function Ribbon({
             </div>
 
             {/* ── Variants / background ── */}
-            <div className="rb-group" style={{ minWidth: '130px' }}>
+            <div className="rb-group" data-tool="background" style={{ minWidth: '130px' }}>
               <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
                 <div style={{ fontSize: '11px', color: '#666', fontWeight: 600, marginBottom: '2px' }}>Background</div>
                 <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
@@ -348,7 +355,7 @@ function Ribbon({
         )}
 
         {activeTab === 'transitions' && (
-          <div className="rb-group">
+          <div className="rb-group" data-tool="transition-picker">
             <div style={{ display: 'flex', gap: '6px' }}>
               {Object.entries(TRANSITIONS).map(([key, label]) => (
                 <React.Fragment key={key}>
@@ -364,12 +371,12 @@ function Ribbon({
           <div className="rb-group" style={{ flex: 1 }}>
             {selectedElement ? (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', width: '100%' }}>
-                <div className="anim-picker-row">
+                <div className="anim-picker-row" data-tool="animation-picker">
                   {Object.entries(ANIMATIONS).map(([key, label]) => {
                     const icons = { none:'✕', fade:'◎', appear:'●', flyin:'→', floatin:'↑', split:'↔', wipe:'▷', zoom:'⊕' };
                     const isActive = selectedElement.animation === key;
                     return (
-                      <div
+                      <button type="button" aria-label={`Animate with ${label}`}
                         key={key}
                         className={`anim-card ${isActive ? 'active' : ''}`}
                         title={label}
@@ -379,7 +386,7 @@ function Ribbon({
                       >
                         <span className="anim-card-icon">{icons[key] || '⚡'}</span>
                         <span className="anim-card-label">{label}</span>
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -390,7 +397,7 @@ function Ribbon({
                 )}
               </div>
             ) : (
-              <div style={{ fontSize: '13px', color: '#666', padding: '10px 0' }}>Select an element on the canvas first.</div>
+              <div style={{ fontSize: '13px', color: '#666', padding: '10px 0' }}>Click a text box or picture on your slide first. Then choose how it appears!</div>
             )}
             <span className="rb-label">Animation</span>
           </div>
@@ -441,9 +448,9 @@ function Ribbon({
             <h3>➕ Choose Layout</h3>
             <div className="sa-type-row" style={{ flexWrap: 'wrap' }}>
               {['title', 'title-picture', 'title-text', 'picture-only'].map(l => (
-                <div key={l} className="sa-type-btn" onClick={() => handleNewSlide(l)} style={{ flex: '1 1 45%' }}>
+                <button key={l} className="sa-type-btn" onClick={() => handleNewSlide(l)} style={{ flex: '1 1 45%' }}>
                   {l.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                </div>
+                </button>
               ))}
             </div>
             <div className="modal-actions">
@@ -459,17 +466,17 @@ function Ribbon({
             <h3>🧩 Insert SmartArt</h3>
             <div className="sa-type-row">
               {['process', 'cycle', 'list', 'hierarchy'].map(type => (
-                <div 
-                  key={type} 
+                <button type="button"
+                  key={type}
                   className={`sa-type-btn ${smartArtType === type ? 'active' : ''}`}
                   onClick={() => setSmartArtType(type)}
                 >
                   {type.charAt(0).toUpperCase() + type.slice(1)}
-                </div>
+                </button>
               ))}
             </div>
-            <label style={{ marginTop: '14px' }}>Text Pane items (one per line):</label>
-            <textarea 
+            <label style={{ marginTop: '14px' }}>Your ideas (one on each line):</label>
+            <textarea aria-label="SmartArt ideas"
               value={smartArtText}
               onChange={(e) => setSmartArtText(e.target.value)}
               placeholder="Step 1&#10;Step 2&#10;Step 3"

@@ -311,6 +311,7 @@ export async function createPptx(presentation) {
         if (Array.isArray(runs)) delete textBox.hyperlink;
         slide.addText(runs, {...textBox,shape,fill,line,fontFace:el.fontFamily || 'Arial',fontSize:(el.fontSize || 20)*pt,
           color:cssColor(el.color || (data.theme === 'minimal' || data.customBg ? '#222222' : '#ffffff')),
+          shadow:el.wordArt ? {type:'outer',color:'D4B6F3',blur:0,angle:45,offset:2,opacity:0.8} : undefined,
           bold:!!el.bold,italic:!!el.italic,underline:!!el.underline,align:el.align || 'left',
           valign:el.verticalAlign === 'center' ? 'middle' : el.verticalAlign === 'flex-end' ? 'bottom' : 'top',
           margin:(el.padding || [6,8,6,8]).map(n=>n*pt),breakLine:false,paraSpaceAfter:0,

@@ -1,5 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Desktop from './components/Desktop';
+import ImportPage from './components/ImportPage';
+import SlideViewport from './components/SlideViewport';
+import {GuideController, LearningPanel} from './components/StudentGuides';
+import {Brand, Icon} from './components/StudioShell';
+import {LESSONS, STARTERS} from './lib/lessons';
+import './student.css';
 import Ribbon from './components/Ribbon';
 import SlidePanel from './components/SlidePanel';
 import Canvas from './components/Canvas';
@@ -31,7 +37,7 @@ export const ANIMATIONS = { none:'None', fade:'Fade', appear:'Appear', flyin:'Fl
 export const TRANSITIONS = { none:'None', cut:'Cut', fade:'Fade', push:'Push', wipe:'Wipe', reveal:'Reveal', randombars:'Random Bars', shape:'Shape', clock:'Clock' };
 
 export function blankSlide(layout) {
-  const s = { id: uid(), theme: 'waveforms', transition: 'none', notes: '', elements: [] };
+  const s = { id: uid(), theme: 'minimal', customBg: '#fffdf7', transition: 'none', notes: '', elements: [] };
   if(layout === 'title'){
     s.elements.push({ id: uid(), type:'text', role:'title', x:80, y:210, w:800, h:80, content:'', fontFamily:'Calibri', fontSize:44, color:'#222222', bold:true, italic:false, underline:false, align:'center', placeholder:'Click to add title', animation:'none' });
     s.elements.push({ id: uid(), type:'text', role:'subtitle', x:80, y:300, w:800, h:50, content:'', fontFamily:'Calibri', fontSize:22, color:'#222222', bold:false, italic:false, underline:false, align:'center', placeholder:'Click to add subtitle', animation:'none' });
@@ -62,6 +68,62 @@ function App() {
   const [fileReport, setFileReport] = useState(null);
   const [loaded, setLoaded] = useState(false);
   const importInput = useRef(null);
+  const [screen,setScreen]=useState('home');
+  const [showLearning,setShowLearning]=useState(false);
+  const [activeLesson,setActiveLesson]=useState(null);
+  const [tourRequest,setTourRequest]=useState(null);
+  const [completedLessons,setCompletedLessons]=useState(()=>{
+    try {const saved=JSON.parse(localStorage.getItem('slide-studio-guides') || '[]');return Array.isArray(saved)?saved.filter(id=>LESSONS.some(l=>l.id===id)):[];} catch{return [];}
+  });
+  const navigate=(destination)=>{
+    setTourRequest(null);
+    if(destination!=='import')setCurrentPresId(null);
+    setScreen(destination);
+  };
+  const finishGuide=(id)=>{
+    if(!LESSONS.some(l=>l.id===id))return;
+    setCompletedLessons(previous=>{
+      const next=[...new Set([...previous,id])];
+      try{localStorage.setItem('slide-studio-guides',JSON.stringify(next));}catch{/* Guides still work when browser storage is unavailable. */}
+      return next;
+    });
+    showToast('Guide finished! Now try your idea.');
+  };
+  const startLesson=(id)=>{
+    const lesson=LESSONS.find(l=>l.id===id);
+    if(!lesson)return;
+    if(!currentPresId){createPres(`Practice: ${lesson.title}`,'practice');}
+    else if(currentSlide){
+      const text=currentSlide.elements.find(el=>el.type==='text');
+      if(text)setSelectedElementId(text.id);
+      else if(['formatting','effects'].includes(id)){
+        const text={id:uid(),type:'text',x:100,y:160,w:700,h:100,content:'My bright idea',fontSize:44,color:'#513598',animation:'none'};
+        addElement(text);
+      }
+    }
+    setView('normal');
+    setActiveTab(lesson.tab);
+    setActiveLesson(id);
+    setShowLearning(true);
+    setTourRequest({id,token:uid()});
+  };
+  const startPageTour=()=>{
+    const steps=screen==='import'?[
+      ['#import-dropzone','Bring your presentation along','Choose a .pptx file, or drag one into this box. Your file stays on this device.'],
+      ['#import-tips','A little help before you start','These hints explain which file to choose and what may look different.'],
+      ['#import-choose','Ready when you are','Finish this guide, then choose your file. We’ll open your slides for you.'],
+    ]:screen==='lessons'?[
+      ['#lesson-library','Pick a little adventure','There are nine guides in two groups. Pick a skill to open a practice presentation and follow along.'],
+      ['.lesson-progress','Go at your own pace','A guide is marked finished when you reach its end. Try the activity afterwards to practise what you learned.'],
+    ]:[
+      ['#home-create','Welcome to your creative space','Choose New Presentation to start with an empty slide. There are no wrong ideas here.'],
+      ['#home-import','Already have a PowerPoint?','Open a .pptx file from your device and keep working on it here.'],
+      ['#home-learn','Let’s learn together','Short guides show you the buttons and give you something fun to try.'],
+      ['#home-starters','Borrow a little inspiration','A template gives you example words and a design. Make it your own!'],
+      ['#home-projects','Your ideas live here','Come back to your creations in this browser. Export a PowerPoint copy to keep a backup.'],
+    ];
+    setTourRequest({id:'page',steps,token:uid()});
+  };
 
   // Load presentations on mount
   useEffect(() => {
@@ -87,9 +149,7 @@ function App() {
     });
   };
 
-  const importPresentation = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = '';
+  const importFile = async (file) => {
     if (!file) return;
     if (!/\.pptx$/i.test(file.name)) {
       setFileReport({title:'Choose a PPTX file', messages:['Legacy .ppt files are not supported. Save the file as .pptx in PowerPoint first.']});
@@ -135,14 +195,25 @@ function App() {
   const currentPres = presentations.find(p => p.id === currentPresId);
   const currentSlide = currentPres ? currentPres.slides[currentSlideIndex] : null;
 
-  const createPres = (title) => {
-    const p = { id: uid(), title: title || 'Untitled Presentation', updatedAt: Date.now(), slides: [blankSlide('title')] };
+  const createPres = (title,templateId) => {
+    const slide=blankSlide('title');
+    const starter=STARTERS.find(t=>t.id===templateId);
+    if(starter || templateId==='practice'){
+      slide.customBg=starter?.background || '#f0ebfc';
+      slide.elements[0]={...slide.elements[0],content:starter?.heading || 'My bright idea',color:starter?.ink || '#513598'};
+      slide.elements[1]={...slide.elements[1],content:starter?.subtitle || 'A little imagination goes a long way.',color:starter?.ink || '#513598'};
+      if(starter)slide.elements.push({id:uid(),type:'sticker',x:420,y:65,w:120,h:120,emoji:starter.icon,animation:'none'});
+    }
+    const p = { id: uid(), title: title || 'Untitled Presentation', updatedAt: Date.now(), slides: [slide] };
     const updated = [p, ...presentations];
     save(updated);
     openPres(p.id);
+    setSelectedElementId(slide.elements[0]?.id);
   };
 
   const openPres = (id) => {
+    setScreen('home');
+    setTourRequest(null);
     setCurrentPresId(id);
     setCurrentSlideIndex(0);
     setSelectedElementId(null);
@@ -294,11 +365,18 @@ function App() {
   }, [currentPresId, currentSlideIndex, selectedElementId, clipboard, presentations, showPresenter]);
 
   return (
-    <div>
-      <input ref={importInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={importPresentation} aria-label="Import PowerPoint presentation" />
-      {!loaded ? <p role="status">Loading presentations…</p> : !currentPresId ? (
+    <div className="student-app">
+      <input ref={importInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={event=>{const file=event.target.files?.[0];event.target.value='';importFile(file);}} aria-label="Import PowerPoint presentation" />
+      {!loaded ? <p role="status">Getting your studio ready…</p> : screen==='import' ? (
+        <ImportPage onNavigate={navigate} onTour={startPageTour} onChoose={()=>importInput.current?.click()} onFile={importFile} fileBusy={fileBusy} onBack={currentPresId?()=>setScreen('home'):undefined}/>
+      ) : !currentPresId ? (
         <Desktop 
-          onImport={() => importInput.current?.click()}
+          page={screen}
+          onNavigate={navigate}
+          onTour={startPageTour}
+          onLesson={startLesson}
+          completedLessons={completedLessons}
+          onImport={() => setScreen('import')}
           fileBusy={fileBusy}
           presentations={presentations}
           createPres={createPres}
@@ -310,8 +388,9 @@ function App() {
       ) : (
         <div className={`editor-container ${view === 'reading' ? 'reading-view-active' : ''}`}>
           <div className="topbar">
-            <button className="home-link" onClick={() => setCurrentPresId(null)}>🏠 Home</button>
+            <button className="home-link" onClick={() => navigate('home')}>← My studio</button><Brand/>
             <input 
+              aria-label="Presentation name"
               id="pres-title" 
               type="text" 
               value={currentPres.title} 
@@ -319,12 +398,14 @@ function App() {
             />
             <span id="save-indicator" className="save-indicator">Saved ✓</span>
             <div className="spacer"></div>
-            <button className="present-btn" onClick={() => { setPresentFromIndex(0); setShowPresenter(true); }}>▶ Present (F5)</button>
+            <button className={`learn-button ${showLearning?'active':''}`} onClick={()=>setShowLearning(!showLearning)}><Icon name="book" size={18}/>Learn with me</button>
+            <button className="editor-export" disabled={fileBusy} onClick={exportPresentation}><Icon name="upload" size={18}/>Save a copy</button>
+            <button className="present-btn" onClick={() => { setPresentFromIndex(0); setShowPresenter(true); }}><Icon name="play" size={17}/>Present</button>
           </div>
 
           <Ribbon 
             createPres={createPres}
-            onImport={() => importInput.current?.click()}
+            onImport={() => setScreen('import')}
             onExport={exportPresentation}
             fileBusy={fileBusy}
             activeTab={activeTab}
@@ -346,7 +427,8 @@ function App() {
             showToast={showToast}
           />
 
-          <div className="editor-body-main">
+          <div className="editor-tip"><span>✦</span><strong>Your idea, your slide.</strong><span>Click to select. Click again to write. Drag the corners to resize.</span><button onClick={()=>startLesson('create')}>Show me how <Icon name="arrow" size={15}/></button></div>
+          <div className="editor-body-main" id="slide-workspace">
             {view !== 'reading' && view !== 'sorter' && (
               <SlidePanel 
                 currentPres={currentPres}
@@ -361,7 +443,7 @@ function App() {
             <div className="canvas-area">
               {view === 'normal' && (
                 <div className="canvas-normal">
-                  <div className="canvas-wrap">
+                  <SlideViewport>
                     <Canvas 
                       slide={currentSlide}
                       interactive={true}
@@ -370,13 +452,13 @@ function App() {
                       updateCurrentSlide={updateCurrentSlide}
                       showToast={showToast}
                     />
-                  </div>
+                  </SlideViewport>
                   <div className="notes-strip">
-                    <div className="lbl">Speaker Note</div>
+                    <div className="lbl">My speaking notes <span>What will you say out loud?</span></div>
                     <textarea 
                       value={currentSlide ? currentSlide.notes : ''} 
                       onChange={(e) => updateCurrentSlide({ notes: e.target.value })}
-                      placeholder="Click to add notes"
+                      placeholder="Write a little reminder for yourself…"
                     />
                   </div>
                 </div>
@@ -413,7 +495,7 @@ function App() {
                   <textarea 
                     value={currentSlide ? currentSlide.notes : ''} 
                     onChange={(e) => updateCurrentSlide({ notes: e.target.value })}
-                    placeholder="Click to add notes"
+                    placeholder="Write a little reminder for yourself…"
                   />
                 </div>
               )}
@@ -430,18 +512,19 @@ function App() {
               )}
 
               {view === 'reading' && (
-                <div className="canvas-wrap">
+                <SlideViewport>
                   <Canvas slide={currentSlide} interactive={false} />
-                </div>
+                </SlideViewport>
               )}
 
               {view !== 'reading' && (
                 <div id="status-bar" style={{ display: 'flex', alignItems: 'center', gap: '16px', padding: '4px 16px', background: '#fff', borderTop: '1px solid var(--border)', fontSize: '12px', color: '#5a5a5a' }}>
                   <span>Slide {currentSlideIndex + 1} of {currentPres.slides.length}</span>
-                  <span>Tip: PowerPoint's own rule of thumb — 10 slides, 20 minutes, 30pt+ font, 40 words per slide.</span>
+                  <span>Keep it clear. Make it yours. Have fun! ✦</span>
                 </div>
               )}
             </div>
+            {showLearning&&<LearningPanel onLesson={startLesson} onClose={()=>setShowLearning(false)} completedLessons={completedLessons} activeLesson={activeLesson}/>}
           </div>
 
           {view === 'reading' && (
@@ -463,6 +546,7 @@ function App() {
         />
       )}
 
+      <GuideController request={tourRequest} prepareStep={tab=>{if(tab)setActiveTab(tab);}} onFinished={finishGuide} onEnded={()=>setTourRequest(null)}/>
       {fileBusy && <div className="file-progress" role="status">Processing PowerPoint presentation…</div>}
       {fileReport && <div className="modal-overlay"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="file-report-title">
         <h3 id="file-report-title">{fileReport.title}</h3>

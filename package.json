@@ -12,6 +12,7 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "intro.js": "^8.7.0",
     "jszip": "^3.10.2",
     "pptxgenjs": "^4.0.1",
     "react": "^19.2.8",

@@ -1,6 +1,6 @@
 # Slide Studio
 
-Slide Studio is a browser-based presentation editor built with React and Vite. Create slides, import PowerPoint decks, edit their content, present interactive games, and export `.pptx` files.
+Slide Studio is a browser-based presentation editor for Class 4 and Class 5 students, built with React and Vite. Create slides, import PowerPoint decks, follow step-by-step guides, present interactive games, and export `.pptx` files.
 
 Website: [slidestudio.technikh.com](https://slidestudio.technikh.com/)
 
@@ -8,12 +8,14 @@ Website: [slidestudio.technikh.com](https://slidestudio.technikh.com/)
 
 ### Create or open a presentation
 
-1. On the home screen, choose **+ New Presentation** to create a deck, or **Import PPTX** to open a PowerPoint file.
-2. Double-click a saved presentation icon to open it.
+1. On **My studio**, choose **New Presentation** to create a deck. Choose **Open a PowerPoint** to visit the import page, then **Choose a PPTX file** to open a file from your device.
+2. Click a saved presentation card to open it.
 3. Change the presentation name in the editor's top bar.
-4. Choose **Home** in the top bar to return to your saved presentations.
+4. Choose **My studio** in the top bar to return to your saved presentations.
 
-Right-click a saved presentation to open, duplicate, or delete it. Deletion asks for confirmation.
+Saved presentation cards have **Make a copy** and **Delete** buttons. Deletion asks for confirmation. To rename a presentation, open it and change its name in the top bar.
+
+For a head start, choose **Animal adventure**, **Space explorer**, or **All about me** under the starter templates. Each creates an editable presentation with example words and a starting design.
 
 ### Build and edit slides
 
@@ -22,15 +24,15 @@ Right-click a saved presentation to open, duplicate, or delete it. Deletion asks
 - Use **Home → Text Box** or **Insert → Text Box** to add text. Select the text box, then click inside it to type.
 - Select an object and drag it to move it. Use its resize handles to change its size. The selection toolbar provides **Copy** and **Delete** actions.
 - With a text box selected, use the **Home** tab to change the font, size, color, emphasis, and alignment.
-- The **Insert** tab provides pictures, shapes, SmartArt, stickers, audio, and video.
-- Use **Design** to choose a theme or background. **Animations** applies an effect to a selected object; **Transitions** stores the selected slide's transition setting. PowerPoint import/export limitations are listed below.
-- Add speaker notes in the **Speaker Note** area below the slide.
+- The **Insert** tab provides text boxes, WordArt, bullet lists, numbered lists, pictures, shapes, SmartArt, stickers, audio, and video. Lists insert editable starter lines. WordArt inserts a colourful heading with a shadow; select it to change its words and formatting.
+- Use **Design** to choose a theme or background. **Animations** applies an effect to a selected object; **Transitions** chooses the effect used when the selected slide appears in Present mode. PowerPoint import/export limitations are listed below.
+- Add speaker notes in the **My speaking notes** area below the slide.
 
 The **View** tab offers Normal, Outline, Slide Sorter, Notes Page, and Reading views. Return to **Normal View** for editing objects on the canvas.
 
 ### Import a PowerPoint presentation
 
-1. Choose **Import PPTX** on the home screen or **File → Import PPTX** in the editor.
+1. Choose **Open a PowerPoint** from the studio sidebar, the import card on the home screen, or **File → Import PPTX** in the editor. On the import page, choose **Choose a PPTX file**, or drag a file into the drop zone.
 2. Select a `.pptx` file. Import creates a new presentation and leaves existing decks intact.
 3. Read any compatibility notes, then choose **Continue**.
 4. Review the imported slides before presenting or exporting.
@@ -39,7 +41,7 @@ Legacy `.ppt` files must first be saved as `.pptx` in PowerPoint. Imported slide
 
 ### Present slides and interactive games
 
-Choose **Present (F5)** in the top bar, or use **Slideshow → From Beginning** / **From Current**.
+Choose **Present** in the top bar, or use **Slideshow → From Beginning** / **From Current**.
 
 | During a presentation | Action |
 | --- | --- |
@@ -55,7 +57,7 @@ The on-screen **Previous**, **Next**, and **Esc to Exit** buttons provide the sa
 
 Edits save automatically in this browser's IndexedDB storage. **Ctrl+S** also requests a save. Existing presentations from the older local-storage format migrate automatically.
 
-Choose **File → Export PPTX** to download a PowerPoint file with editable text and shapes. Read any export compatibility notes and review the downloaded file in PowerPoint before sharing it.
+Choose **Save a copy** in the top bar or **File → Export PPTX** to download a PowerPoint file with editable text and shapes. Read any export compatibility notes and review the downloaded file in PowerPoint before sharing it.
 
 Presentations are stored on this device and browser profile, with separate storage for each website address. They do not sync across devices. Clearing site data or using a different browser profile can make saved decks unavailable. Export important work for backup. If saving fails, the app reports the failure; export your work before closing the page.
 
@@ -75,6 +77,24 @@ These shortcuts use **Ctrl** as implemented, including on macOS. Most editing sh
 | F5 / Shift+F5 | Present from the beginning / current slide |
 
 If the browser or operating system intercepts a shortcut, use the corresponding on-screen control.
+
+### Learn with the guides
+
+Choose **Learn & explore** in the studio sidebar to see nine short Intro.js guides. Selecting a guide from the studio creates a separate practice presentation. Your existing presentations stay intact.
+
+| PowerPoint Basics | Presentation Software |
+| --- | --- |
+| Your very first presentation | Start with a design template |
+| Colour, themes & text | Style your words |
+| Pictures, media & SmartArt | Make a helpful list |
+| Make your slides move | WordArt & creative objects |
+| See your slides in new ways | |
+
+In the editor, **Learn with me** opens a learning panel. Choose a guide to highlight the relevant controls. Guides switch ribbon tabs for you. Use **Next** and **Back** to explore, or **Esc** / the close button to leave. Finish a guide with **Let’s try it!**, then try the task in **Your turn to try**. The highlight blocks editing during the walkthrough so you can focus; finish or close it before making changes.
+
+Guides about formatting and animations select a text box so its controls are visible. If you start one of those guides on a slide with no text, it adds a practice text box to that slide. Guide progress records walkthroughs you have finished; it does not grade your work. Progress stays in this browser. You can replay any guide.
+
+Use **Show me around** for a quick tour of the home, learning, or import page. The editor canvas resizes to fit the available space, and the learning panel can be closed to give your slide more room.
 
 ### PowerPoint compatibility
 
@@ -168,6 +188,8 @@ npm run test:e2e
 
 Unit tests verify actual PPTX ZIP output, editable content, formatting, notes, slide links, invalid input, and compatibility reports. The sample test checks all 27 slides and their round trip through export and re-import.
 
+Student UI browser tests also verify the home/import/editor journeys, all nine guides and their highlighted controls, saved guide progress, list/WordArt insertion, and the narrow-screen canvas.
+
 Browser tests start Vite automatically, or reuse a running server at `http://127.0.0.1:5173` outside CI. They verify PowerPoint downloads and, when the sample is supplied, import, persistence after reload, game navigation, and exporting edited text. Browser test output goes to the ignored `test-results/` directory.
 
 ### Source map
@@ -176,14 +198,21 @@ Browser tests start Vite automatically, or reuse a running server at `http://127
 | --- | --- |
 | `src/App.jsx` | Presentation state, editing actions, import/export controls |
 | `src/components/Desktop.jsx` | Saved presentations and home screen |
-| `src/components/Ribbon.jsx` | Editor tabs and actions |
+| `src/components/Ribbon.jsx` | Editor tabs and actions, including lists and WordArt |
+| `src/components/StudioShell.jsx` | Shared student navigation, branding, and illustration |
+| `src/components/ImportPage.jsx` | File picker and drag-and-drop import page |
+| `src/components/StudentGuides.jsx` | Intro.js tours, learning panel, and guide completion |
+| `src/components/SlideViewport.jsx` | Responsive slide sizing |
+| `src/lib/lessons.js` | Nine lesson definitions and starter templates |
+| `src/student.css` | Student interface, responsive styles, and tour styling |
 | `src/components/Canvas.jsx` | Slide rendering, text editing, dragging and resizing |
 | `src/components/PresentOverlay.jsx` | Presentation mode and game navigation |
 | `src/lib/pptx.js` | OOXML import using JSZip; PowerPoint export using PptxGenJS |
 | `src/lib/presentationStorage.js` | IndexedDB persistence and migration from local storage |
 | `src/index.css` | App styling and slide themes |
 | `tests/pptx.test.js` | PPTX unit and round-trip tests |
-| `tests/pptx.spec.js` | Browser tests |
+| `tests/pptx.spec.js` | PowerPoint browser tests |
+| `tests/student-ui.spec.js` | Student screens, all nine guides, progress, lists, WordArt, and narrow-screen checks |
 | `playwright.config.js` | Browser and development-server test configuration |
 | `.github/workflows/deploy.yml` | GitHub Pages test, build, and deployment workflow |
 

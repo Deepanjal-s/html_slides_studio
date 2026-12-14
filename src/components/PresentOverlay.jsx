@@ -121,7 +121,9 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
       <div className="present-slide-host">
         {!blackout && !whiteout && (
           <div ref={slideRef} style={{ transition: 'transform 0.1s' }}>
+            <div key={slide.id} className={slide.transition === 'fade' ? 'anim-fade' : transitionClass}>
             <Canvas slide={slide} interactive={false} onNavigate={navigateLink} />
+            </div>
           </div>
         )}
       </div>

@@ -1,156 +1,22 @@
-import React, { useState } from 'react';
+import React from 'react';
+import StudioShell, {Icon, SlideArt} from './StudioShell';
+import {LESSONS, STARTERS} from '../lib/lessons';
 
-function Desktop({ presentations, createPres, openPres, duplicatePres, deletePres, showToast, onImport, fileBusy }) {
-  const [contextMenu, setContextMenu] = useState(null);
-  const [editingId, setEditingId] = useState(null);
-  const [renameVal, setRenameVal] = useState('');
-
-  const handleContextMenu = (e) => {
-    e.preventDefault();
-    setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
-      items: [
-        { label: 'View', submenu: [
-            { label: 'Large Icons', onClick: () => showToast('View changed to Large Icons') },
-            { label: 'Medium Icons', onClick: () => showToast('View changed to Medium Icons') }
-          ]
-        },
-        { label: 'Sort by', submenu: [
-            { label: 'Name', onClick: () => showToast('Sorted by Name') },
-            { label: 'Date', onClick: () => showToast('Sorted by Date') }
-          ]
-        },
-        { label: 'Refresh', onClick: () => { showToast('Desktop Refreshed') } },
-        { separator: true },
-        { label: 'New', submenu: [
-            { label: 'Microsoft PowerPoint Presentation', onClick: () => {
-                createPres('New PowerPoint Presentation');
-              }
-            }
-          ]
-        }
-      ]
-    });
-  };
-
-  const handleIconContextMenu = (e, p) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setContextMenu({
-      x: e.clientX,
-      y: e.clientY,
-      items: [
-        { label: 'Open', onClick: () => openPres(p.id) },
-        { label: 'Rename', onClick: () => {
-            setEditingId(p.id);
-            setRenameVal(p.title);
-          }
-        },
-        { label: 'Duplicate', onClick: () => duplicatePres(p.id) },
-        { label: 'Delete', onClick: () => deletePres(p.id) }
-      ]
-    });
-  };
-
-  const handleRenameBlur = (p) => {
-    setEditingId(null);
-    if(renameVal.trim() && renameVal.trim() !== p.title) {
-      p.title = renameVal.trim();
-      createPres(null); // trigger state update / save
-    }
-  };
-
-  const handleRenameKeyDown = (e, p) => {
-    if(e.key === 'Enter') {
-      e.preventDefault();
-      handleRenameBlur(p);
-    }
-  };
-
-  return (
-    <div 
-      className="desktop-container" 
-      onContextMenu={handleContextMenu}
-      onClick={() => setContextMenu(null)}
-    >
-      <div className="desktop-header">
-        <h1>🖥️ Windows Desktop Studio</h1>
-        <button className="new-btn" disabled={fileBusy} onClick={onImport}>Import PPTX</button>
-        <button className="new-btn" onClick={() => createPres('My Role Model')}>+ New Presentation</button>
-      </div>
-
-      <div className="desktop-grid">
-        {presentations.map(p => (
-          <div 
-            key={p.id} 
-            className="desktop-icon"
-            onDoubleClick={() => openPres(p.id)}
-            onContextMenu={(e) => handleIconContextMenu(e, p)}
-          >
-            <div className="icon-img">📽️</div>
-            {editingId === p.id ? (
-              <input 
-                type="text"
-                className="icon-label editing"
-                value={renameVal}
-                onChange={(e) => setRenameVal(e.target.value)}
-                onBlur={() => handleRenameBlur(p)}
-                onKeyDown={(e) => handleRenameKeyDown(e, p)}
-                autoFocus
-              />
-            ) : (
-              <div className="icon-label">{p.title}</div>
-            )}
-          </div>
-        ))}
-      </div>
-
-      {contextMenu && (
-        <div 
-          className="context-menu" 
-          style={{ left: contextMenu.x, top: contextMenu.y }}
-          onClick={(e) => e.stopPropagation()}
-        >
-          {contextMenu.items.map((item, idx) => {
-            if (item.separator) {
-              return <div key={idx} style={{ height: '1px', background: 'var(--border)', margin: '6px 0' }} />;
-            }
-            return (
-              <div 
-                key={idx} 
-                className="context-menu-item"
-                onClick={() => {
-                  if (item.onClick) item.onClick();
-                  setContextMenu(null);
-                }}
-              >
-                <span>{item.label}</span>
-                {item.submenu && <span>▶</span>}
-                {item.submenu && (
-                  <div className="context-submenu">
-                    {item.submenu.map((sub, sIdx) => (
-                      <div 
-                        key={sIdx} 
-                        className="context-menu-item"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          sub.onClick();
-                          setContextMenu(null);
-                        }}
-                      >
-                        {sub.label}
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
+export default function Desktop({presentations,createPres,openPres,duplicatePres,deletePres,onImport,fileBusy,page,onNavigate,onTour,onLesson,completedLessons}) {
+  const lessonsPage=page==='lessons';
+  return <StudioShell page={page} onNavigate={onNavigate} onTour={onTour}>
+    <header className="page-heading"><div><span className="eyebrow">LET’S MAKE SOMETHING BRILLIANT</span><h1>{lessonsPage?'A new skill. A new superpower.':'Hello, creator!'} <span className="greeting-spark">✦</span></h1><p>{lessonsPage?'Little lessons to help your big ideas shine.':'Your ideas belong on the big screen. What will you create today?'}</p></div><span className="student-level"><span/>Class 4 & 5</span></header>
+    {!lessonsPage && <>
+      <section className="welcome-hero" id="home-create"><div className="hero-copy"><span className="hero-kicker"><span>✦</span> A SPACE FOR YOUR IMAGINATION</span><h2>Big ideas start<br/>with a little <span>slide.</span></h2><p>A story, a school project, or something just for fun.<br className="desktop-break"/> Let’s bring your ideas to life, one slide at a time.</p><button className="student-primary" onClick={()=>createPres('My brilliant presentation')}><Icon name="plus"/> <span>New Presentation</span><Icon name="arrow" size={19}/></button><span className="hero-footnote">No idea is too small. Start with yours.</span></div><SlideArt/></section>
+      <div className="quick-action-grid"><button className="quick-action" id="home-import" onClick={onImport} disabled={fileBusy}><span className="action-icon peach"><Icon name="upload" size={26}/></span><span><strong>Have a PowerPoint already?</strong><small>Open it here and make it your own.</small></span><Icon name="arrow"/></button><button className="quick-action" id="home-learn" onClick={()=>onNavigate('lessons')}><span className="action-icon mint"><Icon name="book" size={26}/></span><span><strong>A little help getting started?</strong><small>Follow a guide. Discover a new skill.</small></span><Icon name="arrow"/></button></div>
+      <section id="home-projects" className="home-section"><div className="section-heading"><div><h2>Your creations <span className="count-pill">{presentations.length}</span></h2><p>Pick up where your imagination left off.</p></div><span className="muted-note">Saved in this browser</span></div>
+        {presentations.length ? <div className="project-grid">{presentations.map((p,i)=><article className={`project-card project-${i%3}`} key={p.id}><button className="project-open desktop-icon" onClick={()=>openPres(p.id)} aria-label={`Open ${p.title}`}><div className="project-preview"><span className="project-preview-label">MY PRESENTATION</span><strong>{p.title}</strong><span className="project-decoration">{['✦','◒','✿'][i%3]}</span><span className="project-slide-count">{p.slides.length} {p.slides.length===1?'slide':'slides'}</span></div><span className="project-name">{p.title}<Icon name="arrow" size={18}/></span></button><div className="project-meta"><span>{new Date(p.updatedAt).toLocaleDateString(undefined,{month:'short',day:'numeric'})}</span><button onClick={()=>duplicatePres(p.id)} aria-label={`Make a copy of ${p.title}`}>Make a copy</button><button className="project-delete" onClick={()=>deletePres(p.id)} aria-label={`Delete ${p.title}`}>Delete</button></div></article>)}</div>:<div className="empty-creations"><span className="empty-icon">✎</span><div><h3>Your first masterpiece goes here</h3><p>Make a new presentation or try a starter below. We’ll keep it here for you.</p></div><Icon name="star" size={32}/></div>}
+      </section>
+      <section className="home-section" id="home-starters"><div className="section-heading"><div><h2>A spark to get you started</h2><p>Choose a template. Add your own kind of wonderful.</p></div><span className="small-tag">READY, SET, CREATE</span></div><div className="starter-grid">{STARTERS.map(t=><button className={`starter-card ${t.color}`} key={t.id} onClick={()=>createPres(t.title,t.id)}><span className="starter-icon">{t.icon}</span><span><strong>{t.title}</strong><small>{t.caption}</small></span><span className="starter-arrow"><Icon name="arrow" size={18}/></span></button>)}</div></section>
+    </>}
+    <section className="home-section lessons-section" id="lesson-library"><div className="section-heading"><div><span className="eyebrow">ONE LITTLE LESSON AT A TIME</span><h2>{lessonsPage?'Your learning adventures':'Learn it. Try it. Make it yours.'}</h2><p>Short guides for PowerPoint skills you can use right here.</p></div><span className="lesson-progress"><Icon name="star" size={18}/>{completedLessons.length} / {LESSONS.length} guides finished</span></div>
+      {(lessonsPage?['PowerPoint Basics','Presentation Software']:['PowerPoint Basics']).map(group=><div key={group}>{lessonsPage&&<h3 className="lesson-group-title">{group}</h3>}<div className="lesson-grid">{LESSONS.filter(l=>l.group===group).slice(0,lessonsPage?9:3).map((lesson,i)=><button key={lesson.id} className="lesson-card" onClick={()=>onLesson(lesson.id)}><span className={`lesson-icon ${lesson.color}`}>{lesson.icon}</span><span className="lesson-duration">{completedLessons.includes(lesson.id)?'✓ Guide finished':`${lesson.minutes} min guide`}</span><span className="lesson-card-number">0{i+1}</span><strong>{lesson.title}</strong><p>{lesson.description}</p><span className="lesson-link">{completedLessons.includes(lesson.id)?'Explore again':'Let’s learn'}<Icon name="arrow" size={17}/></span></button>)}</div></div>)}
+      {!lessonsPage&&<button className="all-lessons" onClick={()=>onNavigate('lessons')}>Explore all 9 guides <Icon name="arrow" size={18}/></button>}
+    </section>
+  </StudioShell>;
 }
-
-export default Desktop;

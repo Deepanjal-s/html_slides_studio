@@ -4,7 +4,7 @@ import {readFile} from 'node:fs/promises';
 
 test('new presentation exports an actual PowerPoint archive',async({page})=>{
   await page.goto('/');
-  await page.getByRole('button',{name:'+ New Presentation'}).click();
+  await page.getByRole('button',{name:'New Presentation',exact:false}).click();
   await page.getByRole('button',{name:'File',exact:true}).click();
   const downloading = page.waitForEvent('download');
   await page.getByRole('button',{name:'Export PPTX'}).click();
@@ -19,16 +19,16 @@ test('sample game imports, persists, navigates answer links and exports',async({
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('/');
-  await expect(page.getByRole('button',{name:'Import PPTX'})).toBeVisible();
+  await expect(page.getByRole('button',{name:'Open a PowerPoint',exact:true})).toBeVisible();
   await page.getByLabel('Import PowerPoint presentation').setInputFiles(process.env.PPTX_SAMPLE);
   await expect(page.getByRole('heading',{name:'Imported 27 slides'})).toBeVisible();
   await page.getByRole('button',{name:'Continue',exact:true}).click();
   await expect(page.locator('#status-bar')).toContainText('of 27');
   await expect(page.locator('.canvas-normal .slide > img')).toBeVisible();
   await page.reload();
-  await page.locator('.desktop-icon').dblclick();
+  await page.locator('.desktop-icon').click();
   await expect(page.locator('#status-bar')).toContainText('of 27');
-  await page.getByRole('button',{name:'▶ Present (F5)',exact:true}).click();
+  await page.getByRole('button',{name:'Present',exact:true}).click();
   await page.getByRole('button',{name:'Next ▶',exact:true}).click();
   await page.getByRole('button',{name:'Next ▶',exact:true}).click();
   const game = page.locator('.present-overlay .slide');
