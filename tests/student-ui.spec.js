@@ -31,10 +31,13 @@ test('home, import and editor have working student paths',async({page})=>{
   await page.getByRole('button',{name:'Animate with Fade',exact:true}).click();
   await page.getByRole('button',{name:'Transitions',exact:true}).click();
   await page.getByRole('button',{name:'Push',exact:false}).click();
+  const opening=page.waitForEvent('popup');
   await page.getByRole('button',{name:'Present',exact:true}).click();
-  await expect(page.locator('.present-overlay .trans-push-enter')).toBeVisible();
-  await expect(page.locator('.present-overlay .anim-fade')).toHaveCount(1);
-  await page.getByRole('button',{name:'Esc to Exit'}).click();
+  const presenter=await opening;
+  await expect(presenter.locator('.present-overlay .trans-push-enter')).toBeVisible();
+  await expect(presenter.locator('.present-overlay .anim-fade')).toHaveCount(1);
+  await presenter.getByRole('button',{name:'Esc to Exit'}).click();
+  await presenter.close();
   expect(errors).toEqual([]);
 });
 

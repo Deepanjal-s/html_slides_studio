@@ -87,6 +87,7 @@ test('actual PostgreSQL migration enforces ownership, denies direct reads and re
         raise exception 'Wrong credentials' using errcode='42501';
       end $$;`);
     await db.exec(await readFile(new URL('../supabase/migrations/20261214_student_cloud.sql',import.meta.url),'utf8'));
+    await db.exec(await readFile(new URL('../supabase/migrations/20261214_presentation_sharing.sql',import.meta.url),'utf8'));
     await db.exec('set role anon');
     const id='11111111-1111-4111-8111-111111111111';
     const action=async(admission,phone,kind,payload={})=>(await db.query('select public.slide_studio_student_action($1,$2,$3,$4::jsonb) as result',[kind,admission,phone,JSON.stringify(payload)])).rows[0].result;
@@ -105,5 +106,20 @@ test('actual PostgreSQL migration enforces ownership, denies direct reads and re
     assert.equal(loaded.document.presentation.title,presentation.title);
     await assert.rejects(action('student-b','9990000002','save',{id,expected_version:2,document:packCloudDocument(presentation)}),/cloud_conflict/);
     assert.equal((await action('student-a','9990000001','load',{id})).version,2);
+    const share=async(admission,phone,kind)=>(await db.query('select public.slide_studio_share_action($1,$2,$3,$4::uuid) as result',[kind,admission,phone,id])).rows[0].result;
+    const readShared=async(token)=>(await db.query('select public.slide_studio_read_shared($1::uuid,$2::uuid) as result',[id,token])).rows[0].result;
+    const privateDocument=packCloudDocument({...presentation,slides:[{...presentation.slides[0],notes:'Private teacher reminder'}]});
+    await action('student-a','9990000001','save',{id,expected_version:2,document:privateDocument});
+    await assert.rejects(readShared(null),{code:'P0002'});
+    await assert.rejects(share('student-b','9990000002','share'),{code:'P0002'});
+    const shared=await share('student-a','9990000001','share');
+    assert.ok(shared.share_token);
+    assert.equal((await readShared(shared.share_token)).document.presentation.slides[0].notes,undefined);
+    assert.equal((await action('student-a','9990000001','load',{id})).document.presentation.slides[0].notes,'Private teacher reminder');
+    await assert.rejects(readShared('22222222-2222-4222-8222-222222222222'),{code:'P0002'});
+    await share('student-a','9990000001','unshare');
+    await assert.rejects(readShared(shared.share_token),{code:'P0002'});
+    const regenerated=await share('student-a','9990000001','share');
+    assert.notEqual(regenerated.share_token,shared.share_token);
   } finally {await db.close();}
 });

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import Canvas from './Canvas';
-import { blankSlide } from '../App';
+import { blankSlide } from '../lib/slides';
 
 function SlidePanel({ currentPres, currentSlideIndex, setCurrentSlideIndex, updateCurrentPres, setSelectedElementId, view }) {
   const [contextMenu, setContextMenu] = useState(null);

@@ -1,0 +1,13 @@
+body { background:#faf7ff; color:#513d68; overflow:hidden; }
+.presenter-message { min-height:100dvh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:30px; font-family:'Inter',Arial,sans-serif; }
+.presenter-message h1 { font-family:'Outfit',Arial,sans-serif; font-weight:500; font-size:32px; margin:22px 0 14px; }
+.presenter-message p { max-width:520px; font-size:15px; line-height:1.8; color:#8c709f; margin:0 0 22px; }
+.presenter-message button { border:0; border-radius:10px; background:#7853ad; color:white; padding:13px 23px; min-height:46px; font-size:14px; cursor:pointer; }
+.presenter-message a { display:block; color:#8b69a5; margin-top:18px; font-size:13px; }
+.presenter-message :focus-visible { outline:3px solid #b38cd4; outline-offset:5px; }
+.presenter-symbol { color:#c5a06a; font-size:58px; }
+.presenter-spinner { width:49px; height:49px; border:4px solid #e7dcef; border-top-color:#9870bd; border-radius:50%; animation:presenter-spin 1s linear infinite; }
+.present-nav::before { content:'← → to move · B / W for a blank screen · Esc to finish'; position:absolute; left:50%; transform:translateX(-50%); bottom:-24px; color:#b6a2c7; font-size:10px; white-space:nowrap; }
+@keyframes presenter-spin { to{transform:rotate(360deg);} }
+@media(prefers-reduced-motion:reduce){.presenter-spinner{animation-duration:3s;}.present-overlay *{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+@media(max-width:600px){.presenter-message h1{font-size:26px;}.presenter-message p{font-size:13px;}.present-nav::before{display:none;}}

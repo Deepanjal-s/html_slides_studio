@@ -41,7 +41,7 @@ Legacy `.ppt` files must first be saved as `.pptx` in PowerPoint. Imported slide
 
 ### Present slides and interactive games
 
-Choose **Present** in the top bar, or use **Slideshow → From Beginning** / **From Current**.
+Choose **Present** in the top bar, or use **Slideshow → From Beginning** / **From Current**. The presentation opens in a separate `present.html` tab. Your editor stays open. If the browser blocks the new tab, allow pop-ups for Slide Studio and try again.
 
 | During a presentation | Action |
 | --- | --- |
@@ -49,9 +49,9 @@ Choose **Present** in the top bar, or use **Slideshow → From Beginning** / **F
 | Left arrow | Previous slide |
 | B | Toggle a black screen |
 | W | Toggle a white screen |
-| Esc | Exit the presentation |
+| Esc | Finish the presentation and show the replay screen |
 
-The on-screen **Previous**, **Next**, and **Esc to Exit** buttons provide the same navigation. Click imported answer buttons or other linked objects to follow their slide links. Game links are active in Present mode; selecting an object in the editor lets you edit it.
+The on-screen **Previous**, **Next**, and **Esc to Exit** buttons provide the same navigation. Choose **Watch again** to replay, or switch back to the editor tab to continue editing. Local preview links use a temporary IndexedDB snapshot, work only in that browser, and remain available for up to 24 hours. Click imported answer buttons or other linked objects to follow their slide links. Game links are active in Present mode; selecting an object in the editor lets you edit it.
 
 ### Save and export
 
@@ -84,6 +84,28 @@ Use **Sign out** inside **My cloud** when finished. Sign-in lasts for up to eigh
 If the internet is unavailable, keep working locally and try your cloud save again later. The app never reports a failed cloud request as saved. Presentations can contain up to 500 slides and a cloud document can be up to 40 MB; repeated embedded media is stored once per document to reduce upload size. You can always export a PPTX backup.
 
 If sign-in reports a school connection problem, a teacher can expand **School connection (for teachers)** and enter the school connection PIN. If the cloud reports a missing setup step, the teacher must apply the database migration in the developer instructions below. You can dismiss sign-in with **Keep creating on this device**.
+
+### Share the current presentation in one click
+
+Choose **Share** in the editor top bar. When you are signed in and the school PIN is known, the app automatically saves the current presentation, enables its read-only link, and opens a dedicated share modal. There is no separate cloud-library or Save to cloud step.
+
+The modal shows a QR code for the share URL and a **Copy link** button. Scan the QR code from another device or copy the link to send it. The QR code is generated locally in the browser; no external QR service receives the URL. A progress indicator appears while checking the connection, saving the current slides, creating the link, and drawing the QR code.
+
+If you are not signed in, the same modal asks for sign-in first and continues the share flow. If the school PIN is unknown, enter it once and choose **Create share link**. The PIN entered during school connection is reused automatically and kept only in memory until sign-out or reload. Sharing a newer cloud version from another device still triggers conflict protection; **Share as a new cloud copy** keeps both versions.
+
+For an older saved presentation, **My cloud** still offers **Copy share URL** and **Stop sharing** beside each item. If the browser blocks clipboard access, select and copy the displayed URL. The read-only viewer opens in `present.html` without student login.
+
+The URL has this shape:
+
+```text
+https://<app-host>/present.html?pin=<school-connection-PIN>&id=<slide_studio_presentations-row-UUID>#share=<read-only-token>
+```
+
+The PIN and row UUID are query parameters; an additional unguessable token in the fragment authorizes viewing that specific presentation. The link includes the school connection PIN, so share it only with the intended audience. It contains no student admission number or phone number. The viewer does not persist the PIN or replace its browser’s saved school configuration. It also sets a no-referrer policy.
+
+Sharing is opt-in. A PIN and row UUID alone do not expose private presentations. **Stop sharing** invalidates the token; copying a new link afterwards creates a new token, and old links remain invalid. A link that remains enabled shows the latest cloud-saved version, rather than unsaved local edits. Speaking notes are excluded from shared responses. Shared viewing does not allow editing or cloud saving. Turning sharing off blocks subsequent loads; it cannot retract slides already delivered to someone’s browser.
+
+This feature requires [the presentation sharing migration](supabase/migrations/20261214_presentation_sharing.sql) after the base student-cloud migration. Loading errors offer **Try again** and **Open Slide Studio**. Incomplete links are rejected before any school connection request.
 
 ### Editor keyboard shortcuts
 
@@ -174,7 +196,7 @@ npm run build
 npm run preview
 ```
 
-The build writes static files to `dist/`. Open the preview URL printed by Vite, normally `http://localhost:4173`. Preview is for checking the production build locally. Deploy the generated static files to a static host.
+The build writes static files to `dist/`, including both `index.html` and `present.html`. Open the preview URL printed by Vite, normally `http://localhost:4173`. Preview is for checking the production build locally. Deploy the generated static files to a static host.
 
 Local development, preview, and the published website have different browser storage origins. A presentation created at one address will not automatically appear at another; export and import it to move it between them.
 
@@ -216,10 +238,12 @@ Browser tests start Vite automatically, or reuse a running server at `http://127
 
 ### Set up optional student cloud storage
 
+For reuse in other apps, see [Optional student login integration](OPTIONAL_STUDENT_LOGIN_INTEGRATION.md).
+
 The integration follows the existing quiz app’s `STUDENT_LOGIN_INTEGRATION.md` and companion specifics: admission number and registered phone are verified through `public.choice_student_identity(p_admission, p_phone)`. It does not add student rosters, SMS verification, or Supabase Auth users. There is no direct roster-table fallback in Slide Studio.
 
 1. Use the **same Supabase project** as the school quiz app. The existing `public.choice_student_identity(text, text)` function must already be installed and usable by the public browser client.
-2. In that project’s Supabase SQL Editor, run [the cloud migration](supabase/migrations/20261214_student_cloud.sql). It creates `slide_studio_presentations` and `slide_studio_student_action`. It does not modify existing quiz data or rosters. This repository change does not apply the migration to the live database automatically.
+2. In that project’s Supabase SQL Editor, run [the cloud migration](supabase/migrations/20261214_student_cloud.sql), then [the sharing migration](supabase/migrations/20261214_presentation_sharing.sql). It creates `slide_studio_presentations` and `slide_studio_student_action`. It does not modify existing quiz data or rosters. This repository change does not apply the migration to the live database automatically.
 3. Supply a working public project URL and anon/publishable browser key. `src/lib/cloudConfig.js` starts with the public configuration from the quiz app. If the API rejects that configuration, update it or use the connection PIN in the login dialog. That PIN calls the existing configuration service and supports its documented URL/key aliases.
 4. For a local/build-time override, copy `.env.example` to `.env.local`, set **both** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart Vite or rebuild. Build-time configuration takes priority over a stored school connection. These values are public client configuration: **never use a service-role or secret server key**. Alternatively, update the checked-in public configuration for the deployment.
 5. Test with a school-approved test student. Verify login, cloud save, reopening on a second browser profile, sign-out, and an incorrect-credentials attempt. Do not use a real student’s contact details in automated tests.
@@ -248,18 +272,25 @@ The PostgreSQL tests run the actual migration in an embedded PGlite database wit
 | `src/lib/lessons.js` | Nine lesson definitions and starter templates |
 | `src/student.css` | Student interface, responsive styles, and tour styling |
 | `src/components/Canvas.jsx` | Slide rendering, text editing, dragging and resizing |
-| `src/components/PresentOverlay.jsx` | Presentation mode and game navigation |
+| `src/components/PresentOverlay.jsx` | Presentation playback and game navigation |
+| `present.html`, `src/present.jsx` | Separate static presenter entry point |
+| `src/components/PresentationPage.jsx` | Local/shared loading progress, errors and replay screen |
+| `src/lib/presenter.js` | Local presentation snapshots, URL creation and URL validation |
+| `src/lib/slides.js` | Shared slide model and theme constants |
 | `src/lib/pptx.js` | OOXML import using JSZip; PowerPoint export using PptxGenJS |
 | `src/lib/presentationStorage.js` | IndexedDB persistence and migration from local storage |
-| `src/components/StudentCloud.jsx` | Optional sign-in, student session, and cloud library dialog |
+| `src/components/StudentCloud.jsx` | Optional sign-in, student session, cloud library and one-click sharing |
+| `src/components/ShareLinkResult.jsx` | Locally generated share QR code and clipboard controls |
 | `src/lib/studentCloud.js` | Public connection config, student identity RPC, cloud requests and error handling |
 | `src/lib/cloudDocument.js` | Media deduplication, document restoration and text sanitization |
 | `supabase/migrations/20261214_student_cloud.sql` | Private cloud table and credential-verified RPC |
+| `supabase/migrations/20261214_presentation_sharing.sql` | Owner-controlled share tokens and read-only shared loading |
 | `src/index.css` | App styling and slide themes |
 | `tests/pptx.test.js` | PPTX unit and round-trip tests |
 | `tests/student-cloud.test.js` | Cloud service tests and actual PostgreSQL migration/ownership checks |
 | `tests/student-cloud.spec.js` | Cloud browser flows with synthetic accounts and mocked endpoints |
 | `tests/pptx.spec.js` | PowerPoint browser tests |
+| `tests/presenter.test.js`, `tests/presenter.spec.js` | Presenter URL, new-tab, anonymous shared loading and revocation tests |
 | `tests/student-ui.spec.js` | Student screens, all nine guides, progress, lists, WordArt, and narrow-screen checks |
 | `playwright.config.js` | Browser and development-server test configuration |
 | `.github/workflows/deploy.yml` | GitHub Pages test, build, and deployment workflow |

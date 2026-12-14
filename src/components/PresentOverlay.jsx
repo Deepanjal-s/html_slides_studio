@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import Canvas from './Canvas';
 
 function PresentOverlay({ currentPres, startIndex, onClose }) {
@@ -18,20 +18,12 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
     if (target >= 0 && target < total) setIndex(target);
   };
 
-  const handleNext = () => {
-    if (index < total - 1) {
-      setIndex(index + 1);
-    }
-  };
-
-  const handlePrev = () => {
-    if (index > 0) {
-      setIndex(index - 1);
-    }
-  };
+  const handleNext=useCallback(()=>setIndex(i=>Math.min(total-1,i+1)),[total]);
+  const handlePrev=useCallback(()=>setIndex(i=>Math.max(0,i-1)),[]);
 
   useEffect(() => {
     const handleKeyDown = (e) => {
+      if (['Escape','ArrowRight','ArrowLeft',' '].includes(e.key)) e.preventDefault();
       if (e.key === 'Escape') {
         onClose();
       } else if (e.key === 'ArrowRight' || e.key === ' ') {
@@ -49,13 +41,13 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [index, blackout, whiteout]);
+  }, [blackout, whiteout, onClose, handleNext, handlePrev]);
 
   useEffect(() => {
     // Fit slide to screen scale
     const handleResize = () => {
       if (slideRef.current) {
-        const scale = Math.min(window.innerWidth / 960, window.innerHeight / 540) * 0.95;
+        const scale = Math.min((window.innerWidth-24) / 960, (window.innerHeight-105) / 540);
         slideRef.current.style.transform = `scale(${scale})`;
       }
     };
@@ -91,7 +83,7 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
     });
 
     // Use rAF to let DOM settle before adding classes
-    requestAnimationFrame(() => {
+    const frame=requestAnimationFrame(() => {
       nodes.forEach((node, i) => {
         const elId = node.getAttribute('data-elid');
         const elData = slide.elements.find(e => e.id === elId);
@@ -112,7 +104,8 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
         node.classList.add(cls);
       });
     });
-  }, [index]);
+    return ()=>cancelAnimationFrame(frame);
+  }, [index,slide.elements,blackout,whiteout]);
 
   return (
     <div className="present-overlay" style={{ background: blackout ? '#000' : whiteout ? '#fff' : '#000' }}>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { THEMES, ANIMATIONS, TRANSITIONS, blankSlide } from '../App';
+import { THEMES, ANIMATIONS, TRANSITIONS, blankSlide } from '../lib/slides';
 
 function Ribbon({ 
   activeTab, 
@@ -15,8 +15,7 @@ function Ribbon({
   setSelectedElementId,
   view,
   setView,
-  setShowPresenter,
-  setPresentFromIndex,
+  onPresent,
   createPres,
   onImport,
   onExport,
@@ -406,8 +405,8 @@ function Ribbon({
         {activeTab === 'slideshow' && (
           <div className="rb-group">
             <div style={{ display: 'flex', gap: '6px' }}>
-              {rbButton('▶️', 'From Beginning (F5)', () => { setPresentFromIndex(0); setShowPresenter(true); })}
-              {rbButton('⏵', 'From Current (Shift+F5)', () => { setPresentFromIndex(currentSlideIndex); setShowPresenter(true); })}
+              {rbButton('▶️', 'From Beginning (F5)', () => onPresent(0))}
+              {rbButton('⏵', 'From Current (Shift+F5)', () => onPresent(currentSlideIndex))}
             </div>
             <span className="rb-label">Start Slide Show</span>
           </div>

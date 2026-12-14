@@ -12,47 +12,13 @@ import SlidePanel from './components/SlidePanel';
 import Canvas from './components/Canvas';
 import OutlineView from './components/OutlineView';
 import ReadingViewControls from './components/ReadingViewControls';
-import PresentOverlay from './components/PresentOverlay';
+import {blankSlide} from './lib/slides';
+import {openLocalPresenter} from './lib/presenter';
 
 import { loadPresentations, storePresentations } from './lib/presentationStorage';
 
 
 const uid = () => Math.random().toString(36).slice(2, 10);
-
-export const THEMES = {
-  waveforms:    { label: 'Waveforms',     cls: 'theme-waveforms',    accent: '#1e7ba0' },
-  facet:        { label: 'Facet',         cls: 'theme-facet',        accent: '#4b6178' },
-  ionboardroom: { label: 'Ion Boardroom', cls: 'theme-ionboardroom', accent: '#1e4d7b' },
-  atlas:        { label: 'Atlas',         cls: 'theme-atlas',        accent: '#8b3a62' },
-  circuit:      { label: 'Circuit',       cls: 'theme-circuit',      accent: '#2e7d5e' },
-  integral:     { label: 'Integral',      cls: 'theme-integral',     accent: '#1a4b8c' },
-  organic:      { label: 'Organic',       cls: 'theme-organic',      accent: '#5e7a28' },
-  parallax:     { label: 'Parallax',      cls: 'theme-parallax',     accent: '#c23b22' },
-  retrospect:   { label: 'Retrospect',    cls: 'theme-retrospect',   accent: '#b07334' },
-  slate:        { label: 'Slate',         cls: 'theme-slate',        accent: '#395c7a' },
-  celestial:    { label: 'Celestial',     cls: 'theme-celestial',    accent: '#6a3d8f' },
-  minimal:      { label: 'Minimal',       cls: 'theme-minimal',      accent: '#333333' },
-};
-
-export const ANIMATIONS = { none:'None', fade:'Fade', appear:'Appear', flyin:'Fly In', floatin:'Float In', split:'Split', wipe:'Wipe', zoom:'Zoom' };
-export const TRANSITIONS = { none:'None', cut:'Cut', fade:'Fade', push:'Push', wipe:'Wipe', reveal:'Reveal', randombars:'Random Bars', shape:'Shape', clock:'Clock' };
-
-export function blankSlide(layout) {
-  const s = { id: uid(), theme: 'minimal', customBg: '#fffdf7', transition: 'none', notes: '', elements: [] };
-  if(layout === 'title'){
-    s.elements.push({ id: uid(), type:'text', role:'title', x:80, y:210, w:800, h:80, content:'', fontFamily:'Calibri', fontSize:44, color:'#222222', bold:true, italic:false, underline:false, align:'center', placeholder:'Click to add title', animation:'none' });
-    s.elements.push({ id: uid(), type:'text', role:'subtitle', x:80, y:300, w:800, h:50, content:'', fontFamily:'Calibri', fontSize:22, color:'#222222', bold:false, italic:false, underline:false, align:'center', placeholder:'Click to add subtitle', animation:'none' });
-  } else if(layout === 'title-picture'){
-    s.elements.push({ id: uid(), type:'text', role:'title', x:60, y:30, w:840, h:60, fontSize:32, bold:true, align:'left', placeholder:'Click to add title', animation:'none' });
-    s.elements.push({ id: uid(), type:'image', x:230, y:120, w:500, h:340, src:null, animation:'none' });
-  } else if(layout === 'title-text'){
-    s.elements.push({ id: uid(), type:'text', role:'title', x:60, y:30, w:840, h:60, fontSize:32, bold:true, align:'left', placeholder:'Click to add title', animation:'none' });
-    s.elements.push({ id: uid(), type:'text', role:'body', x:80, y:120, w:800, h:360, fontSize:22, align:'left', placeholder:'Click to add text', animation:'none' });
-  } else if(layout === 'picture-only'){
-    s.elements.push({ id: uid(), type:'image', x:180, y:60, w:600, h:420, src:null, animation:'none' });
-  }
-  return s;
-}
 
 function App() {
   const [presentations, setPresentations] = useState([]);
@@ -61,8 +27,6 @@ function App() {
   const [selectedElementId, setSelectedElementId] = useState(null);
   const [view, setView] = useState('normal'); // normal, sorter, notes, outline, reading
   const [clipboard, setClipboard] = useState(null);
-  const [showPresenter, setShowPresenter] = useState(false);
-  const [presentFromIndex, setPresentFromIndex] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
   const [activeTab, setActiveTab] = useState('home');
   const [fileBusy, setFileBusy] = useState(false);
@@ -313,10 +277,14 @@ function App() {
     if(!stored)throw new Error('Your presentation was saved in the cloud, but its save details could not be stored on this device. Open it from My cloud before saving again.');
   };
 
+  const present=(start=0)=>{
+    if(!currentPres)return;
+    openLocalPresenter(currentPres,start).catch(error=>setFileReport({title:'Could not open your presentation',messages:[error.message]}));
+  };
+
   // Keyboard shortcuts
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (showPresenter) return;
       if (!currentPresId) return;
 
       const typing = document.activeElement && (
@@ -326,8 +294,7 @@ function App() {
 
       if (e.key === 'F5') {
         e.preventDefault();
-        setPresentFromIndex(e.shiftKey ? currentSlideIndex : 0);
-        setShowPresenter(true);
+        present(e.shiftKey ? currentSlideIndex : 0);
         return;
       }
 
@@ -379,7 +346,7 @@ function App() {
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentPresId, currentSlideIndex, selectedElementId, clipboard, presentations, showPresenter]);
+  }, [currentPresId, currentSlideIndex, selectedElementId, clipboard, presentations]);
 
   return (
     <StudentCloud currentPresentation={currentPres} onLoad={openCloudPresentation} onSaved={recordCloudSave}>
@@ -419,7 +386,8 @@ function App() {
             <CloudButton compact/>
             <button className={`learn-button ${showLearning?'active':''}`} onClick={()=>setShowLearning(!showLearning)}><Icon name="book" size={18}/>Learn with me</button>
             <button className="editor-export" disabled={fileBusy} onClick={exportPresentation}><Icon name="upload" size={18}/>Save a copy</button>
-            <button className="present-btn" onClick={() => { setPresentFromIndex(0); setShowPresenter(true); }}><Icon name="play" size={17}/>Present</button>
+            <CloudButton compact share/>
+            <button className="present-btn" onClick={()=>present(0)}><Icon name="play" size={17}/>Present</button>
           </div>
 
           <Ribbon 
@@ -440,8 +408,7 @@ function App() {
             setSelectedElementId={setSelectedElementId}
             view={view}
             setView={setView}
-            setShowPresenter={setShowPresenter}
-            setPresentFromIndex={setPresentFromIndex}
+            onPresent={present}
             setCurrentPresId={setCurrentPresId}
             showToast={showToast}
           />
@@ -555,14 +522,6 @@ function App() {
             />
           )}
         </div>
-      )}
-
-      {showPresenter && (
-        <PresentOverlay 
-          currentPres={currentPres}
-          startIndex={presentFromIndex}
-          onClose={() => setShowPresenter(false)}
-        />
       )}
 
       <GuideController request={tourRequest} prepareStep={tab=>{if(tab)setActiveTab(tab);}} onFinished={finishGuide} onEnded={()=>setTourRequest(null)}/>

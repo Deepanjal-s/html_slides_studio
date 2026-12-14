@@ -4,7 +4,7 @@ export const LESSONS = [
     ['#slide-workspace','Meet your slide','This is your page! Click a text box to select it. Click inside again to type your own words.'],
     ['[data-tool="new-slide"]','Add the next part','Choose New Slide, then a layout. A layout is a ready-made place for your title, words, or pictures.'],
     ['.slide-panel','Keep your story in order','Your slides live here. Click one to open it, or drag it to change the order.'],
-    ['.present-btn','Share your story','Choose Present to show your slides. Use the arrow keys to move and Esc to come back. Now try it yourself!'],
+    ['.present-btn','Share your story','Choose Present to show your slides. It opens in a new tab. Use the arrow keys to move and Esc to finish. Your editor stays in its original tab. Now try it yourself!'],
   ]},
   {id:'themes',icon:'◐',color:'peach',group:'PowerPoint Basics',title:'Colour, themes & text',description:'Give your words a colourful home.',minutes:3,tab:'design',challenge:'Choose a theme, then add a short title in your own words.',steps:[
     ['.design-theme-row','Find a look you love','A theme gives your slide matching colours and a background. Choose one of these little previews.'],

@@ -1,33 +1,7 @@
 import {test,expect} from '@playwright/test';
 
-function mockSchool() {
-  const documents=new Map();
-  const flags={offline:false,missing:false};
-  let requests=0;
-  const install=async page=>page.route('**/rest/v1/rpc/**',async route=>{
-    requests++;
-    if(flags.offline)return route.abort('failed');
-    const body=route.request().postDataJSON();
-    const admission=body.p_admission?.toLowerCase();
-    const valid=admission==='student-a'&&body.p_phone==='9990000001'||admission==='student-b'&&body.p_phone==='9990000002';
-    if(!valid)return route.fulfill({status:403,json:{code:'42501',message:'Wrong credentials'}});
-    if(route.request().url().endsWith('choice_student_identity'))return route.fulfill({json:{admission_number:admission.toUpperCase(),name:admission==='student-a'?'Test A':'Test B',grade_or_class:'Class 4'}});
-    if(flags.missing)return route.fulfill({status:404,json:{code:'PGRST202',message:'Missing function'}});
-    const payload=body.p_payload;
-    if(body.p_action==='list')return route.fulfill({json:[...documents.values()].filter(d=>d.owner===admission).map(d=>({id:d.id,title:d.document.presentation.title,slide_count:d.document.presentation.slides.length,version:d.version,updated_at:d.updated_at}))});
-    const key=`${admission}:${payload.id}`;
-    if(body.p_action==='load')return documents.has(key)?route.fulfill({json:documents.get(key)}):route.fulfill({status:404,json:{code:'P0002'}});
-    if(body.p_action==='save'){
-      const existing=documents.get(key);
-      if(existing&&payload.expected_version!==existing.version || !existing&&payload.expected_version!=null)return route.fulfill({status:400,json:{code:'P0001',message:'cloud_conflict'}});
-      const saved={id:payload.id,owner:admission,document:payload.document,version:(existing?.version||0)+1,updated_at:new Date().toISOString()};
-      documents.set(key,saved);
-      return route.fulfill({json:{id:saved.id,version:saved.version,updated_at:saved.updated_at}});
-    }
-    return route.fulfill({status:400,json:{code:'22023'}});
-  });
-  return {documents,flags,install,get requestCount(){return requests;}};
-}
+import {mockSchool} from './helpers/mockSchool.js';
+
 async function openCloud(page){await page.locator('.cloud-entry').first().click();await expect(page.getByRole('dialog')).toBeVisible();}
 async function signIn(page,student='a'){
   await page.getByLabel('Admission number',{exact:true}).fill(`STUDENT-${student.toUpperCase()}`);

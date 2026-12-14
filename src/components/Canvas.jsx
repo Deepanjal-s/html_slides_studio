@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
-import { THEMES } from '../App';
+import { THEMES } from '../lib/slides';
 
 /* ─────────────────────────────────────────────────────────────────────
    Resize handle descriptors

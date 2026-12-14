@@ -27,7 +27,7 @@ export function getCloudConfig() {
   try { const saved=localStorage.getItem(CONFIG_KEY); if(saved)return normalizeConfig(JSON.parse(saved)); } catch { /* Use the school's public defaults. */ }
   return normalizeConfig(SCHOOL_CLOUD);
 }
-export async function fetchSchoolConfig(pin, fetcher=fetch) {
+export async function fetchSchoolConfig(pin, fetcher=fetch, {persist=true}={}) {
   if (!String(pin).trim()) throw new Error('Enter the school connection PIN.');
   let response;
   try {
@@ -37,7 +37,7 @@ export async function fetchSchoolConfig(pin, fetcher=fetch) {
   try { result=await response.json(); } catch { throw new Error('The school connection could not be read. Try again.'); }
   if(!response.ok || !result.success || !result.config)throw new Error('That school PIN did not work. Check it with your teacher.');
   const config=normalizeConfig({...result.config,name:result.name});
-  try { localStorage.setItem(CONFIG_KEY,JSON.stringify(config)); } catch { /* Use it for this session without storing it. */ }
+  try { if(persist)localStorage.setItem(CONFIG_KEY,JSON.stringify(config)); } catch { /* Use it for this session without storing it. */ }
   return config;
 }
 export function restoreStudentSession(storage=sessionStorage) {
@@ -61,7 +61,7 @@ export function createStudentCloud({config=getCloudConfig(),fetcher=fetch}={}) {
   async function rpc(name,body) {
     let response;
     try {
-      response=await fetcher(`${connection.url}/rest/v1/rpc/${name}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:connection.anonKey,Authorization:`Bearer ${connection.anonKey}`},body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});
+      response=await fetcher(`${connection.url}/rest/v1/rpc/${name}`,{method:'POST',headers:{'Content-Type':'application/json',apikey:connection.anonKey,...(connection.anonKey.split('.').length===3?{Authorization:`Bearer ${connection.anonKey}`}:{})},body:JSON.stringify(body),signal:AbortSignal.timeout(45000)});
     } catch { throw new Error('We could not reach your cloud. Your work on this device is safe. Check your internet and try again.'); }
     let data;
     try { data=await response.json(); } catch { throw new Error('The cloud sent an unreadable reply. Please try again.'); }
@@ -70,9 +70,11 @@ export function createStudentCloud({config=getCloudConfig(),fetcher=fetch}={}) {
       error.code=data.code || 'cloud_error';
       if(['PGRST202','42883','42P01'].includes(data.code)) {
         error.code='setup_required';
-        error.message=name==='choice_student_identity'?'Student sign-in is not set up for this school yet. Ask your teacher for help.':'Your school’s cloud needs a setup step. Ask your teacher to apply the Slide Studio cloud migration. You can still save on this device.';
+        error.message=name==='slide_studio_read_shared'||name==='slide_studio_share_action'?'Presentation sharing needs a setup step. Ask your teacher to apply the presentation sharing migration.':name==='choice_student_identity'?'Student sign-in is not set up for this school yet. Ask your teacher for help.':'Your school’s cloud needs a setup step. Ask your teacher to apply the Slide Studio cloud migration. You can still save on this device.';
       } else if(response.status===401 && data.code!=='42501') {
         error.code='connection_required';error.message='The school connection needs updating. Ask your teacher to enter a current school connection PIN, then try signing in again.';
+      } else if(name==='slide_studio_read_shared' && data.code==='P0002'){
+        error.message='This shared presentation is unavailable. It may have been unshared, or the link may be incomplete.';
       } else if(data.code==='42501') {
         error.message='The admission number or registered phone number did not match. Please check both.';
       } else if(String(data.message).includes('cloud_conflict')) {
@@ -98,6 +100,9 @@ export function createStudentCloud({config=getCloudConfig(),fetcher=fetch}={}) {
       if(!student?.admission_number || !student.name)throw new Error('The school could not find your student details. Ask your teacher for help.');
       return {student:{admission_number:String(student.admission_number),name:String(student.name),grade_or_class:String(student.grade_or_class || '')},admission:String(student.admission_number),phone,config:connection,expiresAt:Date.now()+SESSION_LIFETIME};
     },
+    share(session,id) {return rpc('slide_studio_share_action',{...credentials(session),p_action:'share',p_id:id});},
+    unshare(session,id) {return rpc('slide_studio_share_action',{...credentials(session),p_action:'unshare',p_id:id});},
+    readShared(id,token) {return rpc('slide_studio_read_shared',{p_id:id,p_share_token:token});},
     async list(session) {
       const result=await rpc('slide_studio_student_action',{...credentials(session),p_action:'list',p_payload:{}});
       if(!Array.isArray(result))throw new Error('Your cloud list could not be read. Please try again.');
