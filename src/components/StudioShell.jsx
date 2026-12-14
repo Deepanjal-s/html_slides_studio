@@ -1,4 +1,5 @@
 import React from 'react';
+import {CloudButton} from './StudentCloud';
 
 export function Icon({name, size=22}) {
   const paths = {
@@ -11,6 +12,7 @@ export function Icon({name, size=22}) {
     star:<path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9Z" />,
     upload:<><path d="M12 16V3m-5 5 5-5 5 5M4 15v5a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-5" /></>,
     check:<path d="m5 12 4 4L19 6" />,
+    cloud:<><path d="M6 19a5 5 0 0 1-1-9.9 7 7 0 0 1 13.5-1.6A5.8 5.8 0 0 1 18 19H6Z" /></>,
     help:<><circle cx="12" cy="12" r="9" /><path d="M9.5 9a2.5 2.5 0 0 1 5 .5c0 2-2.5 2-2.5 4M12 17h.01" /></>,
   };
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name] || paths.star}</svg>;
@@ -34,6 +36,7 @@ export default function StudioShell({page,onNavigate,onTour,children}) {
       <nav aria-label="Main navigation">
         {[['home','home','My studio'],['lessons','book','Learn & explore'],['import','folder','Open a PowerPoint']].map(([id,icon,label])=><button key={id} className={`student-nav ${page===id?'selected':''}`} aria-current={page===id?'page':undefined} onClick={()=>onNavigate(id)}><Icon name={icon}/>{label}{page===id&&<span className="nav-dot"/>}</button>)}
       </nav>
+      <CloudButton/>
       <div className="sidebar-bottom"><div className="sidebar-note"><span>✦</span><strong>Small steps.<br/>Big possibilities.</strong><p>You don’t have to be an expert to make something great.</p></div><button className="sidebar-help" onClick={onTour}><Icon name="help"/>Show me around</button><div className="class-badge"><span className="class-avatar">✿</span><span>Made for young creators<small>Class 4 & Class 5</small></span></div></div>
     </aside>
     <main className="student-main">{children}<footer className="student-footer"><span>A little imagination. A lot of possibilities.</span><span>Made for curious minds ✦</span></footer></main>

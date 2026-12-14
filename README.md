@@ -55,13 +55,35 @@ The on-screen **Previous**, **Next**, and **Esc to Exit** buttons provide the sa
 
 ### Save and export
 
-Edits save automatically in this browser's IndexedDB storage. **Ctrl+S** also requests a save. Existing presentations from the older local-storage format migrate automatically.
+Edits save automatically in this browser's IndexedDB storage, whether or not a student is signed in. **Ctrl+S** also requests a save. Existing presentations from the older local-storage format migrate automatically.
 
 Choose **Save a copy** in the top bar or **File → Export PPTX** to download a PowerPoint file with editable text and shapes. Read any export compatibility notes and review the downloaded file in PowerPoint before sharing it.
 
-Presentations are stored on this device and browser profile, with separate storage for each website address. They do not sync across devices. Clearing site data or using a different browser profile can make saved decks unavailable. Export important work for backup. If saving fails, the app reports the failure; export your work before closing the page.
+Presentations are stored on this device and browser profile, with separate storage for each website address. Local copies do not sync across devices. To use work on another device, use the optional student cloud described below. Clearing site data or using a different browser profile can make saved decks unavailable. Export important work for backup. If saving fails, the app reports the failure; export your work before closing the page.
 
-Import and export run in the browser without an upload service. External links in a presentation open their destination when clicked.
+PPTX import and export run in the browser without an upload service. Choosing **Save to cloud** sends a presentation copy to the school’s Supabase project. External links in a presentation open their destination when clicked.
+
+### Optional student sign-in and cloud work
+
+You can create, edit, import, present, and export without signing in. Local saving is always available.
+
+To use cloud storage after your school has enabled it:
+
+1. Choose **Student sign in** in the studio sidebar or editor top bar.
+2. Enter your admission number and the phone number registered with your school. Ask a grown-up if you need help.
+3. Choose **Sign in to my cloud**. The app uses the existing school student records; it does not create a new account.
+4. Open a presentation and choose **My cloud → Save to cloud**. This saves the whole presentation, including embedded pictures and media.
+5. On another device, open Slide Studio, sign in with the same details, and choose **Open** beside the presentation in **My cloud**.
+
+Opening cloud work creates a local copy and opens it in the editor. Your other local presentations are kept. Edits continue to save locally; choose **Save to cloud** again to update the cloud copy. **Save a copy** in the editor top bar still downloads a PPTX file; it is separate from **Save to cloud**.
+
+**Refresh** reloads the cloud list. If another device saved a newer version, the app reports a conflict instead of silently replacing it. Open the newer cloud version or choose **Save as a new cloud copy** to keep both. Duplicating a local presentation starts an independent cloud copy on its next cloud save.
+
+Use **Sign out** inside **My cloud** when finished. Sign-in lasts for up to eight hours in that browser tab. It is not shared with the quiz app or other devices. Signing out removes the saved sign-in details and cloud list; local presentations, including cloud work already opened on this device, remain in this browser.
+
+If the internet is unavailable, keep working locally and try your cloud save again later. The app never reports a failed cloud request as saved. Presentations can contain up to 500 slides and a cloud document can be up to 40 MB; repeated embedded media is stored once per document to reduce upload size. You can always export a PPTX backup.
+
+If sign-in reports a school connection problem, a teacher can expand **School connection (for teachers)** and enter the school connection PIN. If the cloud reports a missing setup step, the teacher must apply the database migration in the developer instructions below. You can dismiss sign-in with **Keep creating on this device**.
 
 ### Editor keyboard shortcuts
 
@@ -124,7 +146,7 @@ Export rebuilds a presentation from the editor model. It does not preserve every
 - Git to clone the repository.
 - Google Chrome for the optional browser tests; the Playwright configuration uses the installed `chrome` channel.
 
-The app needs no backend, database server, API keys, or `.env` file. Dependency installation requires access to the npm registry.
+Local-only use needs no backend, database server, API keys, or `.env` file. Optional cloud saving uses the school’s existing Supabase project and requires the one-time cloud setup below. Dependency installation requires access to the npm registry.
 
 ### Install and start
 
@@ -192,6 +214,26 @@ Student UI browser tests also verify the home/import/editor journeys, all nine g
 
 Browser tests start Vite automatically, or reuse a running server at `http://127.0.0.1:5173` outside CI. They verify PowerPoint downloads and, when the sample is supplied, import, persistence after reload, game navigation, and exporting edited text. Browser test output goes to the ignored `test-results/` directory.
 
+### Set up optional student cloud storage
+
+The integration follows the existing quiz app’s `STUDENT_LOGIN_INTEGRATION.md` and companion specifics: admission number and registered phone are verified through `public.choice_student_identity(p_admission, p_phone)`. It does not add student rosters, SMS verification, or Supabase Auth users. There is no direct roster-table fallback in Slide Studio.
+
+1. Use the **same Supabase project** as the school quiz app. The existing `public.choice_student_identity(text, text)` function must already be installed and usable by the public browser client.
+2. In that project’s Supabase SQL Editor, run [the cloud migration](supabase/migrations/20261214_student_cloud.sql). It creates `slide_studio_presentations` and `slide_studio_student_action`. It does not modify existing quiz data or rosters. This repository change does not apply the migration to the live database automatically.
+3. Supply a working public project URL and anon/publishable browser key. `src/lib/cloudConfig.js` starts with the public configuration from the quiz app. If the API rejects that configuration, update it or use the connection PIN in the login dialog. That PIN calls the existing configuration service and supports its documented URL/key aliases.
+4. For a local/build-time override, copy `.env.example` to `.env.local`, set **both** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart Vite or rebuild. Build-time configuration takes priority over a stored school connection. These values are public client configuration: **never use a service-role or secret server key**. Alternatively, update the checked-in public configuration for the deployment.
+5. Test with a school-approved test student. Verify login, cloud save, reopening on a second browser profile, sign-out, and an incorrect-credentials attempt. Do not use a real student’s contact details in automated tests.
+
+The configuration lookup sends `POST {uuid: "", pin: "<entered PIN>"}` to `https://expressjs-api-intranet-nameserver.onrender.com/api/config/get`. The connection settings are stored under `slide-studio-cloud-config`; the PIN is not persisted. No default PIN is submitted automatically.
+
+**Cloud authorization:** every `list`, `load`, and `save` RPC calls the existing credential-verification function inside PostgreSQL. The owner is derived from its verified admission number, never from a client-supplied owner field. The presentation table has RLS enabled and direct access revoked from `PUBLIC`, `anon`, and `authenticated`; only the restricted RPC is granted to the browser roles. The function uses an empty search path. Optimistic version checks prevent stale writes. Applying only the frontend without the migration will show setup feedback rather than silently falling back to public table reads.
+
+**Session and document handling:** identity and the phone needed for verification are kept in memory and this tab’s namespaced `sessionStorage`, not persistent local storage. They are sent only in HTTPS RPC request bodies, never URLs. Cloud documents contain presentation data rather than login credentials. Loaded text is sanitized before rendering; media is restored from embedded data URLs. Cloud load creates a new local ID while retaining the cloud ID/version for later saves.
+
+To change the school project, sign out before changing the connection. A local presentation’s cloud association is checked against the current project and verified student before an update; otherwise saving makes a new cloud copy for that student.
+
+The PostgreSQL tests run the actual migration in an embedded PGlite database with synthetic identities. Browser cloud tests intercept RPCs with synthetic accounts and check guest use, save/load across browser profiles, sign-out, wrong credentials, offline requests, stale versions, missing setup, and HTML sanitization. These tests do **not** prove that the migration is installed or that live school credentials are valid.
+
 ### Source map
 
 | Path | Responsibility |
@@ -209,8 +251,14 @@ Browser tests start Vite automatically, or reuse a running server at `http://127
 | `src/components/PresentOverlay.jsx` | Presentation mode and game navigation |
 | `src/lib/pptx.js` | OOXML import using JSZip; PowerPoint export using PptxGenJS |
 | `src/lib/presentationStorage.js` | IndexedDB persistence and migration from local storage |
+| `src/components/StudentCloud.jsx` | Optional sign-in, student session, and cloud library dialog |
+| `src/lib/studentCloud.js` | Public connection config, student identity RPC, cloud requests and error handling |
+| `src/lib/cloudDocument.js` | Media deduplication, document restoration and text sanitization |
+| `supabase/migrations/20261214_student_cloud.sql` | Private cloud table and credential-verified RPC |
 | `src/index.css` | App styling and slide themes |
 | `tests/pptx.test.js` | PPTX unit and round-trip tests |
+| `tests/student-cloud.test.js` | Cloud service tests and actual PostgreSQL migration/ownership checks |
+| `tests/student-cloud.spec.js` | Cloud browser flows with synthetic accounts and mocked endpoints |
 | `tests/pptx.spec.js` | PowerPoint browser tests |
 | `tests/student-ui.spec.js` | Student screens, all nine guides, progress, lists, WordArt, and narrow-screen checks |
 | `playwright.config.js` | Browser and development-server test configuration |

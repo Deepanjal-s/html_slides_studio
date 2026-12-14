@@ -6,6 +6,7 @@ import {GuideController, LearningPanel} from './components/StudentGuides';
 import {Brand, Icon} from './components/StudioShell';
 import {LESSONS, STARTERS} from './lib/lessons';
 import './student.css';
+import StudentCloud, {CloudButton} from './components/StudentCloud';
 import Ribbon from './components/Ribbon';
 import SlidePanel from './components/SlidePanel';
 import Canvas from './components/Canvas';
@@ -226,6 +227,9 @@ function App() {
     if (!p) return;
     const copy = JSON.parse(JSON.stringify(p));
     copy.id = uid();
+    delete copy.cloudLink;
+    delete copy.cloudSavedAt;
+    delete copy.cloudSavedRevision;
     copy.title = p.title + ' (Copy)';
     copy.updatedAt = Date.now();
     save([copy, ...presentations]);
@@ -294,6 +298,19 @@ function App() {
     const copy = { ...JSON.parse(JSON.stringify(el)), id: uid(), x: el.x + 20, y: el.y + 20 };
     updateCurrentSlide({ elements: [...currentSlide.elements, copy] });
     setSelectedElementId(copy.id);
+  };
+
+  const openCloudPresentation=async(presentation)=>{
+    const local={...presentation,id:uid(),updatedAt:Date.now()};
+    local.cloudSavedRevision=local.updatedAt;
+    const stored=await save([local,...presentations]);
+    if(!stored)throw new Error('Your cloud copy is safe, but this device could not save it. Free some browser storage and try again.');
+    openPres(local.id);
+  };
+  const recordCloudSave=async(localId,cloudLink,cloudSavedAt,cloudSavedRevision)=>{
+    const updated=presentations.map(p=>p.id===localId?{...p,cloudLink,cloudSavedAt,cloudSavedRevision}:p);
+    const stored=await save(updated);
+    if(!stored)throw new Error('Your presentation was saved in the cloud, but its save details could not be stored on this device. Open it from My cloud before saving again.');
   };
 
   // Keyboard shortcuts
@@ -365,6 +382,7 @@ function App() {
   }, [currentPresId, currentSlideIndex, selectedElementId, clipboard, presentations, showPresenter]);
 
   return (
+    <StudentCloud currentPresentation={currentPres} onLoad={openCloudPresentation} onSaved={recordCloudSave}>
     <div className="student-app">
       <input ref={importInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={event=>{const file=event.target.files?.[0];event.target.value='';importFile(file);}} aria-label="Import PowerPoint presentation" />
       {!loaded ? <p role="status">Getting your studio ready…</p> : screen==='import' ? (
@@ -398,6 +416,7 @@ function App() {
             />
             <span id="save-indicator" className="save-indicator">Saved ✓</span>
             <div className="spacer"></div>
+            <CloudButton compact/>
             <button className={`learn-button ${showLearning?'active':''}`} onClick={()=>setShowLearning(!showLearning)}><Icon name="book" size={18}/>Learn with me</button>
             <button className="editor-export" disabled={fileBusy} onClick={exportPresentation}><Icon name="upload" size={18}/>Save a copy</button>
             <button className="present-btn" onClick={() => { setPresentFromIndex(0); setShowPresenter(true); }}><Icon name="play" size={17}/>Present</button>
@@ -555,6 +574,7 @@ function App() {
       </section></div>}
       <div id="toast" className="toast">{toastMessage}</div>
     </div>
+    </StudentCloud>
   );
 }
 
