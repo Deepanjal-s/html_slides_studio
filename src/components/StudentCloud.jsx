@@ -17,7 +17,9 @@ export default function StudentCloud({children,currentPresentation,onLoad,onSave
   const [config,setConfig]=useState(()=>{try{return getCloudConfig();}catch{return null;}});
   const [admission,setAdmission]=useState('');
   const [phone,setPhone]=useState('');
+  const [showPhone,setShowPhone]=useState(false);
   const [pin,setPin]=useState('');
+  const [showPin,setShowPin]=useState(false);
   const [items,setItems]=useState([]);
   const [busy,setBusy]=useState('');
   const [error,setError]=useState(null);
@@ -47,11 +49,11 @@ export default function StudentCloud({children,currentPresentation,onLoad,onSave
   const open=()=>{
     opener.current=document.activeElement;
     setVisible(true);setError(null);setNotice('');setItems([]);setListed(false);
-    setPhone('');setAdmission('');setPin('');
+    setPhone('');setShowPhone(false);setAdmission('');setPin('');setShowPin(false);
   };
   const close=()=>{
     if(busy)return;
-    setVisible(false);setPhone('');setPin('');setError(null);
+    setVisible(false);setPhone('');setShowPhone(false);setPin('');setShowPin(false);setError(null);
     requestAnimationFrame(()=>opener.current?.focus());
   };
   useEffect(()=>{
@@ -70,16 +72,16 @@ export default function StudentCloud({children,currentPresentation,onLoad,onSave
     event.preventDefault();setError(null);setNotice('');setBusy('Checking your student details');
     try{
       const verified=await service(null).signIn(admission,phone);
-      activeSession.current=verified;setSession(verified);rememberStudentSession(verified);setPhone('');
+      activeSession.current=verified;setSession(verified);rememberStudentSession(verified);setPhone('');setShowPhone(false);
       try{await refresh(verified);}catch(reason){report(reason);}
     }catch(reason){report(reason);}finally{setBusy('');}
   }
   async function connect(event){
     event.preventDefault();setError(null);setBusy('Connecting to your school');
-    try{const next=await fetchSchoolConfig(pin);setConfig(next);setPin('');setNotice(`Connected to ${next.name}. You can sign in now.`);}catch(reason){report(reason);}finally{setBusy('');}
+    try{const next=await fetchSchoolConfig(pin);setConfig(next);setPin('');setShowPin(false);setNotice(`Connected to ${next.name}. You can sign in now.`);}catch(reason){report(reason);}finally{setBusy('');}
   }
   function signOut(){
-    forgetStudentSession();activeSession.current=null;setSession(null);setItems([]);setListed(false);setError(null);setNotice('Signed out. Your presentations on this device are still here.');setPhone('');setAdmission('');
+    forgetStudentSession();activeSession.current=null;setSession(null);setItems([]);setListed(false);setError(null);setNotice('Signed out. Your presentations on this device are still here.');setPhone('');setShowPhone(false);setAdmission('');
   }
   async function saveToCloud(asNew=false){
     if(!currentPresentation || !session)return;
@@ -109,8 +111,8 @@ export default function StudentCloud({children,currentPresentation,onLoad,onSave
       <header className="cloud-dialog-header"><span className="cloud-symbol"><Icon name="cloud" size={30}/></span><div><span className="eyebrow">YOUR IDEAS CAN TRAVEL</span><h2 id="cloud-title">{session?'Your cloud creations':'Student sign in'}</h2></div><button className="cloud-close" aria-label="Close student cloud" disabled={!!busy} onClick={close}>×</button></header>
       {!session?<>
         <p className="cloud-intro">Want to open your work on another device? Sign in with your school details. You can also keep creating without signing in.</p>
-        <form className="cloud-login-form" onSubmit={login}><label htmlFor="student-admission">Admission number</label><input id="student-admission" autoFocus autoComplete="username" value={admission} onChange={e=>setAdmission(e.target.value)} placeholder="Your school admission number" required disabled={!!busy}/><label htmlFor="student-phone">Registered phone number</label><input id="student-phone" type="password" inputMode="tel" autoComplete="off" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="The phone number your school has" required disabled={!!busy}/><small>Ask a grown-up if you need help finding these details.</small><button type="submit" className="student-primary" disabled={!!busy}>{busy||'Sign in to my cloud'}<Icon name="arrow" size={18}/></button></form>
-        <details className="school-connection"><summary>School connection (for teachers)</summary><p>Use the existing school connection, or enter a connection PIN provided by your teacher.</p><span>Current connection: {config?.name || 'Not configured'}</span><form onSubmit={connect}><label htmlFor="school-pin">School connection PIN</label><div><input id="school-pin" type="password" autoComplete="off" value={pin} onChange={e=>setPin(e.target.value)} disabled={!!busy} required/><button type="submit" disabled={!!busy}>Connect</button></div></form></details>
+        <form className="cloud-login-form" onSubmit={login}><label htmlFor="student-admission">Admission number</label><input id="student-admission" autoFocus autoComplete="username" value={admission} onChange={e=>setAdmission(e.target.value)} placeholder="Your school admission number" required disabled={!!busy}/><label htmlFor="student-phone">Registered phone number</label><div className="cloud-phone-field"><input id="student-phone" type={showPhone?'text':'password'} inputMode="tel" autoComplete="off" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="The phone number your school has" required disabled={!!busy}/><button type="button" aria-controls="student-phone" aria-pressed={showPhone} aria-label={showPhone?'Hide registered phone number':'Show registered phone number'} disabled={!!busy} onClick={()=>setShowPhone(!showPhone)}>{showPhone?'Hide':'Show'}</button></div><small>Ask a grown-up if you need help finding these details.</small><button type="submit" className="student-primary" disabled={!!busy}>{busy||'Sign in to my cloud'}<Icon name="arrow" size={18}/></button></form>
+        <details className="school-connection"><summary>School connection (for teachers)</summary><p>Use the existing school connection, or enter a connection PIN provided by your teacher.</p><span>Current connection: {config?.name || 'Not configured'}</span><form onSubmit={connect}><label htmlFor="school-pin">School connection PIN</label><div><input id="school-pin" type={showPin?'text':'password'} autoComplete="off" value={pin} onChange={e=>setPin(e.target.value)} disabled={!!busy} required/><button type="button" aria-controls="school-pin" aria-pressed={showPin} aria-label={showPin?'Hide school PIN':'Show school PIN'} disabled={!!busy} onClick={()=>setShowPin(!showPin)}>{showPin?'Hide':'Show'}</button><button type="submit" disabled={!!busy}>Connect</button></div></form></details>
       </>:<>
         <div className="cloud-student-bar"><span><strong>Hello, {session.student.name}!</strong><small>{session.student.grade_or_class || 'Your school cloud'} · Signed in for this browser tab</small></span><button onClick={signOut} disabled={!!busy}>Sign out</button></div>
         {currentPresentation&&<section className="cloud-save-card"><span className="eyebrow">OPEN IN YOUR EDITOR</span><h3>{currentPresentation.title}</h3><p>{currentPresentation.cloudSavedAt?`Last cloud save: ${new Date(currentPresentation.cloudSavedAt).toLocaleString()}`:'Keep a cloud copy so you can open it on another device.'}</p><button className="student-primary" disabled={!!busy} onClick={()=>saveToCloud(false)}><Icon name="cloud" size={19}/>Save to cloud</button>{error?.code==='conflict'&&<button className="cloud-new-copy" disabled={!!busy} onClick={()=>saveToCloud(true)}>Save as a new cloud copy</button>}</section>}

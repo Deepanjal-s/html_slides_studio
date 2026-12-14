@@ -14,3 +14,6 @@
 @media(max-width:950px) { .student-sidebar>.cloud-entry { padding:11px; margin-top:15px; }.student-sidebar>.cloud-entry>span { display:none; }.student-app .topbar .cloud-entry-compact>span { display:none; } }
 @media(max-width:700px) { .student-sidebar>.cloud-entry { min-height:36px; padding:7px; margin-top:0; border-radius:8px; }.student-app .topbar .cloud-entry-compact { min-height:36px; padding:8px; }.student-cloud-dialog { padding:21px; }.cloud-dialog-header h2 { font-size:25px; }.cloud-dialog-header .eyebrow { font-size:7px; }.cloud-symbol { width:45px; height:48px; }.cloud-intro { font-size:13px; } }
 @media(max-width:480px) { .student-sidebar { gap:5px; }.student-sidebar .sidebar-help { display:none; }.student-sidebar>.cloud-entry { padding:5px; }.student-sidebar>.cloud-entry svg { width:19px; } }
+.cloud-phone-field { display:flex; gap:10px; margin-bottom:19px; }
+.cloud-phone-field input { margin-bottom:0; min-width:0; flex:1; }
+.cloud-phone-field button { border:1px solid #ddcde9; border-radius:8px; color:#8b699e; background:#f8f1fc; padding:10px 16px; min-height:46px; }
