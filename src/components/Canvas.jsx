@@ -343,7 +343,7 @@ function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDel
               lineHeight:     el.lineHeight || 1.3,
               whiteSpace:     'pre-wrap',
               wordBreak:      'break-word',
-              cursor:         interactive ? (isSelected ? 'text' : 'move') : 'default',
+              cursor:         interactive ? (isSelected ? 'text' : 'move') : el.hyperlink && onNavigate ? 'pointer' : 'default',
               userSelect:     interactive && isSelected ? 'text' : 'none',
             }}
           />

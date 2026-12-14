@@ -8,6 +8,7 @@ import {LESSONS, STARTERS} from './lib/lessons';
 import './student.css';
 import StudentCloud, {CloudButton} from './components/StudentCloud';
 import Ribbon from './components/Ribbon';
+import LinkTools from './components/LinkTools';
 import SlidePanel from './components/SlidePanel';
 import Canvas from './components/Canvas';
 import OutlineView from './components/OutlineView';
@@ -414,6 +415,7 @@ function App() {
           />
 
           <div className="editor-tip"><span>✦</span><strong>Your idea, your slide.</strong><span>Click to select. Click again to write. Drag the corners to resize.</span><button onClick={()=>startLesson('create')}>Show me how <Icon name="arrow" size={15}/></button></div>
+          {view==='normal'&&<LinkTools currentPres={currentPres} currentSlide={currentSlide} currentSlideIndex={currentSlideIndex} selectedElementId={selectedElementId} updateCurrentSlide={updateCurrentSlide} addElement={addElement} setCurrentSlideIndex={setCurrentSlideIndex} setSelectedElementId={setSelectedElementId} setView={setView}/>}
           <div className="editor-body-main" id="slide-workspace">
             {view !== 'reading' && view !== 'sorter' && (
               <SlidePanel 

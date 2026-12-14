@@ -322,6 +322,7 @@ export async function createPptx(presentation) {
         slide.addText((el.items || []).join('\n'),{...box,fontSize:20*pt,color:'222222',margin:8});
         warnings.add('SmartArt exports as editable text.');
       } else if (['audio','video'].includes(el.type)) warnings.add('Audio and video are omitted from PPTX export.');
+      if (el.hyperlink?.action==='end') warnings.add('End-presentation links work in Studio and are not exported.');
       if (el.animation && el.animation !== 'none') warnings.add('Animations are not exported.');
     }
     if (data.notes) slide.addNotes(data.notes);

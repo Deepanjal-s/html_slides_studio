@@ -30,6 +30,22 @@ For a head start, choose **Animal adventure**, **Space explorer**, or **All abou
 
 The **View** tab offers Normal, Outline, Slide Sorter, Notes Page, and Reading views. Return to **Normal View** for editing objects on the canvas.
 
+### View, edit, and create button links
+
+In **Normal View**, the **Buttons & links** bar appears below the ribbon. Select a text box, shape, picture, or imported answer button to see its current link in that bar. For example, selecting **12** in a maths quiz can show **Slide 5 — Correct!**.
+
+- Choose **Edit link** to change an existing destination, or **Add link** to link an object that has no action yet.
+- In **When clicked, go to**, select **A specific slide** and choose a destination by slide number and title. You can also choose **Next**, **Previous**, **First**, or **Last slide**, **End presentation**, or a website/email link.
+- Choose **Save link** to apply it, **Remove link** to unlink the object, or **Cancel** to keep the old link.
+- **Go to linked slide** opens the destination in the editor so you can inspect it. It does not run the presentation.
+- Choose **+ Linked button** to create a new coloured button. Enter a **Button label**, choose its destination, and select **Add button**. Move, resize, or style it like any other text object.
+
+Links activate in **Present** mode, including the separate and shared presenter pages. Clicking an object in the editor selects it for editing. To build a quiz, create the question, wrong-answer, and correct-answer slides, then link each answer button to the appropriate feedback slide. Add **Try again** and **Next** buttons the same way.
+
+Specific slide destinations use stable slide IDs and survive reordering. If a destination is deleted, the link bar identifies it as missing so you can choose another. Next/previous actions do nothing when there is no slide in that direction. Website links must use `https://`, `http://`, or `mailto:`. No script URLs are accepted.
+
+Button shapes, text, and supported slide/website links are included in PPTX exports. Navigation actions resolve to their destinations when exporting. **End presentation** is available in Studio only and produces an export compatibility note.
+
 ### Import a PowerPoint presentation
 
 1. Choose **Open a PowerPoint** from the studio sidebar, the import card on the home screen, or **File → Import PPTX** in the editor. On the import page, choose **Choose a PPTX file**, or drag a file into the drop zone.
@@ -213,7 +229,7 @@ Local development, preview, and the published website have different browser sto
 
 ### Test with the reference game
 
-The reference deck is not included in the repository. Without `PPTX_SAMPLE`, tests requiring it are skipped; the other tests still run.
+The reference decks are not included in the repository. To include the interactive maths quiz link-editing browser check, set `MATHS_QUIZ_SAMPLE="/absolute/path/to/Interactive_Maths_Quiz.pptx"` when running `npm run test:e2e`. Without `PPTX_SAMPLE`, tests requiring it are skipped; the other tests still run.
 
 On macOS or Linux, set its absolute path to include it:
 
@@ -272,6 +288,8 @@ The PostgreSQL tests run the actual migration in an embedded PGlite database wit
 | `src/lib/lessons.js` | Nine lesson definitions and starter templates |
 | `src/student.css` | Student interface, responsive styles, and tour styling |
 | `src/components/Canvas.jsx` | Slide rendering, text editing, dragging and resizing |
+| `src/components/LinkTools.jsx` | Selected-object destination inspector and linked-button editor |
+| `src/lib/slideLinks.js` | Link validation, labels, navigation targets and new button creation |
 | `src/components/PresentOverlay.jsx` | Presentation playback and game navigation |
 | `present.html`, `src/present.jsx` | Separate static presenter entry point |
 | `src/components/PresentationPage.jsx` | Local/shared loading progress, errors and replay screen |
