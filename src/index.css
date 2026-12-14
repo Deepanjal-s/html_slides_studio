@@ -1413,3 +1413,18 @@ body.reading-view-active .canvas-wrap {
 .anim-card.active .anim-card-label {
   color: #1557b0;
 }
+
+.file-progress {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 14px 24px;
+  background: #17375e;
+  color: white;
+  border-radius: 8px;
+  z-index: 12000;
+}
+.modal[role="dialog"] { max-height: 80vh; overflow-y: auto; }
+.modal[role="dialog"] li { margin-bottom: 10px; line-height: 1.5; }
+.imported-slide::before, .imported-slide::after { display: none; }

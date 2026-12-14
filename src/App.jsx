@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Desktop from './components/Desktop';
 import Ribbon from './components/Ribbon';
 import SlidePanel from './components/SlidePanel';
@@ -7,7 +7,9 @@ import OutlineView from './components/OutlineView';
 import ReadingViewControls from './components/ReadingViewControls';
 import PresentOverlay from './components/PresentOverlay';
 
-const STORAGE_KEY = 'kiddieSlides_presentations_v1';
+import { loadPresentations, storePresentations } from './lib/presentationStorage';
+
+
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export const THEMES = {
@@ -56,28 +58,69 @@ function App() {
   const [presentFromIndex, setPresentFromIndex] = useState(0);
   const [toastMessage, setToastMessage] = useState('');
   const [activeTab, setActiveTab] = useState('home');
+  const [fileBusy, setFileBusy] = useState(false);
+  const [fileReport, setFileReport] = useState(null);
+  const [loaded, setLoaded] = useState(false);
+  const importInput = useRef(null);
 
   // Load presentations on mount
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) setPresentations(JSON.parse(raw));
-    } catch(e) { console.error(e); }
+    loadPresentations().then(setPresentations).catch(error => {
+      console.error(error);
+      setFileReport({title:'Unable to load saved presentations', messages:['Browser storage is unavailable. Check browser permissions before editing.']});
+    }).finally(() => setLoaded(true));
   }, []);
 
-  // Save presentations to storage
   const save = (updated) => {
     setPresentations(updated);
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+    return storePresentations(updated).then(() => {
       const el = document.getElementById('save-indicator');
       if (el) {
         el.classList.add('show');
         setTimeout(() => el.classList.remove('show'), 1400);
       }
-    } catch(e) {
-      showToast("Error saving: quota exceeded");
+      return true;
+    }).catch(error => {
+      console.error(error);
+      setFileReport({title:'Presentation was not saved', messages:['Browser storage is full or unavailable. Export your presentation before closing this page.']});
+      return false;
+    });
+  };
+
+  const importPresentation = async (event) => {
+    const file = event.target.files?.[0];
+    event.target.value = '';
+    if (!file) return;
+    if (!/\.pptx$/i.test(file.name)) {
+      setFileReport({title:'Choose a PPTX file', messages:['Legacy .ppt files are not supported. Save the file as .pptx in PowerPoint first.']});
+      return;
     }
+    setFileBusy(true);
+    try {
+      const {importPptx} = await import('./lib/pptx');
+      const {presentation, warnings} = await importPptx(await file.arrayBuffer(), file.name);
+      const saved = await save([presentation, ...presentations]);
+      openPres(presentation.id);
+      if (!saved) return;
+      if (warnings.length) setFileReport({title:`Imported ${presentation.slides.length} slides`, messages:warnings});
+      else showToast(`Imported ${presentation.slides.length} slides`);
+    } catch (error) {
+      setFileReport({title:'Could not import presentation', messages:[error.message]});
+    } finally { setFileBusy(false); }
+  };
+
+  const exportPresentation = async () => {
+    if (!currentPres || fileBusy) return;
+    setFileBusy(true);
+    try {
+      const {createPptx, downloadPptx} = await import('./lib/pptx');
+      const {blob, warnings} = await createPptx(currentPres);
+      downloadPptx(blob, currentPres.title);
+      if (warnings.length) setFileReport({title:'PPTX exported with compatibility notes', messages:warnings});
+      else showToast('PowerPoint presentation exported');
+    } catch (error) {
+      setFileReport({title:'Could not export presentation', messages:[error.message]});
+    } finally { setFileBusy(false); }
   };
 
   const showToast = (msg) => {
@@ -135,6 +178,25 @@ function App() {
 
   const updateCurrentSlide = (patch) => {
     if (!currentPres || !currentSlide) return;
+    if (patch.elements) {
+      const properties = {fontFamily:'fontFamily',fontSize:'fontSize',bold:'fontWeight',italic:'fontStyle',underline:'textDecoration',color:'color',align:'textAlign'};
+      patch = {...patch, elements:patch.elements.map(el => {
+        const previous = currentSlide.elements.find(item => item.id === el.id);
+        if (el.type !== 'text' || !previous || !el.content) return el;
+        const changed = Object.keys(properties).filter(key => el[key] !== previous[key]);
+        if (!changed.length) return el;
+        const container = document.createElement('div');
+        container.innerHTML = el.content;
+        for (const node of container.querySelectorAll('*')) {
+          for (const key of changed) {
+            const value = key === 'fontSize' ? `${el[key]}px` : key === 'bold' ? (el[key] ? '700' : '400')
+              : key === 'italic' ? (el[key] ? 'italic' : 'normal') : key === 'underline' ? (el[key] ? 'underline' : 'none') : el[key];
+            node.style[properties[key]] = value;
+          }
+        }
+        return {...el,content:container.innerHTML};
+      })};
+    }
     const updatedSlides = [...currentPres.slides];
     updatedSlides[currentSlideIndex] = { ...currentSlide, ...patch };
     updateCurrentPres({ slides: updatedSlides });
@@ -233,8 +295,11 @@ function App() {
 
   return (
     <div>
-      {!currentPresId ? (
+      <input ref={importInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={importPresentation} aria-label="Import PowerPoint presentation" />
+      {!loaded ? <p role="status">Loading presentations…</p> : !currentPresId ? (
         <Desktop 
+          onImport={() => importInput.current?.click()}
+          fileBusy={fileBusy}
           presentations={presentations}
           createPres={createPres}
           openPres={openPres}
@@ -258,6 +323,10 @@ function App() {
           </div>
 
           <Ribbon 
+            createPres={createPres}
+            onImport={() => importInput.current?.click()}
+            onExport={exportPresentation}
+            fileBusy={fileBusy}
             activeTab={activeTab}
             setActiveTab={setActiveTab}
             currentPres={currentPres}
@@ -273,8 +342,6 @@ function App() {
             setView={setView}
             setShowPresenter={setShowPresenter}
             setPresentFromIndex={setPresentFromIndex}
-            save={save}
-            presentations={presentations}
             setCurrentPresId={setCurrentPresId}
             showToast={showToast}
           />
@@ -396,6 +463,12 @@ function App() {
         />
       )}
 
+      {fileBusy && <div className="file-progress" role="status">Processing PowerPoint presentation…</div>}
+      {fileReport && <div className="modal-overlay"><section className="modal" role="dialog" aria-modal="true" aria-labelledby="file-report-title">
+        <h3 id="file-report-title">{fileReport.title}</h3>
+        <ul>{fileReport.messages.map(message => <li key={message}>{message}</li>)}</ul>
+        <button autoFocus onClick={() => setFileReport(null)}>Continue</button>
+      </section></div>}
       <div id="toast" className="toast">{toastMessage}</div>
     </div>
   );

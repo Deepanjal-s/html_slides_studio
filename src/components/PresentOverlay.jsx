@@ -10,6 +10,14 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
   const total = currentPres.slides.length;
   const slide = currentPres.slides[index];
 
+  const navigateLink = (link) => {
+    if (link.url && /^(https?:|mailto:)/i.test(link.url)) { window.open(link.url, '_blank', 'noopener,noreferrer'); return; }
+    if (link.action === 'end') { onClose(); return; }
+    const target = link.slideId ? currentPres.slides.findIndex(s => s.id === link.slideId)
+      : ({next:index+1, previous:index-1, first:0, last:total-1})[link.action];
+    if (target >= 0 && target < total) setIndex(target);
+  };
+
   const handleNext = () => {
     if (index < total - 1) {
       setIndex(index + 1);
@@ -113,7 +121,7 @@ function PresentOverlay({ currentPres, startIndex, onClose }) {
       <div className="present-slide-host">
         {!blackout && !whiteout && (
           <div ref={slideRef} style={{ transition: 'transform 0.1s' }}>
-            <Canvas slide={slide} interactive={false} />
+            <Canvas slide={slide} interactive={false} onNavigate={navigateLink} />
           </div>
         )}
       </div>

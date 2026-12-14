@@ -17,8 +17,10 @@ function Ribbon({
   setView,
   setShowPresenter,
   setPresentFromIndex,
-  save,
-  presentations,
+  createPres,
+  onImport,
+  onExport,
+  fileBusy,
   setCurrentPresId,
   showToast
 }) {
@@ -420,14 +422,8 @@ function Ribbon({
         {activeTab === 'file' && (
           <div className="rb-group">
             <div style={{ display: 'flex', gap: '6px' }}>
-              {rbButton('💾', 'Save (.pptx)', () => {
-                save(presentations);
-                const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(currentPres, null, 2));
-                const a = document.createElement('a');
-                a.setAttribute("href", dataStr);
-                a.setAttribute("download", `${currentPres.title}.pptx`);
-                a.click();
-              })}
+              <button className="rb-btn" disabled={fileBusy} onClick={onImport}><span className="icon">📂</span><span>Import PPTX</span></button>
+              <button className="rb-btn" disabled={fileBusy} onClick={onExport}><span className="icon">💾</span><span>Export PPTX</span></button>
               {rbButton('➕', 'New', () => {
                 const name = prompt('Name:');
                 if(name) createPres(name);

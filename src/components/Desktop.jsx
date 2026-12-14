@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-function Desktop({ presentations, createPres, openPres, duplicatePres, deletePres, showToast }) {
+function Desktop({ presentations, createPres, openPres, duplicatePres, deletePres, showToast, onImport, fileBusy }) {
   const [contextMenu, setContextMenu] = useState(null);
   const [editingId, setEditingId] = useState(null);
   const [renameVal, setRenameVal] = useState('');
@@ -76,6 +76,7 @@ function Desktop({ presentations, createPres, openPres, duplicatePres, deletePre
     >
       <div className="desktop-header">
         <h1>🖥️ Windows Desktop Studio</h1>
+        <button className="new-btn" disabled={fileBusy} onClick={onImport}>Import PPTX</button>
         <button className="new-btn" onClick={() => createPres('My Role Model')}>+ New Presentation</button>
       </div>
 

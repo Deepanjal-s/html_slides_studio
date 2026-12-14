@@ -1,0 +1,50 @@
+import {test,expect} from '@playwright/test';
+import JSZip from 'jszip';
+import {readFile} from 'node:fs/promises';
+
+test('new presentation exports an actual PowerPoint archive',async({page})=>{
+  await page.goto('/');
+  await page.getByRole('button',{name:'+ New Presentation'}).click();
+  await page.getByRole('button',{name:'File',exact:true}).click();
+  const downloading = page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export PPTX'}).click();
+  const download = await downloading;
+  expect(download.suggestedFilename()).toMatch(/\.pptx$/);
+  const zip = await JSZip.loadAsync(await readFile(await download.path()));
+  expect(zip.file('ppt/presentation.xml')).toBeTruthy();
+});
+
+test('sample game imports, persists, navigates answer links and exports',async({page})=>{
+  test.skip(!process.env.PPTX_SAMPLE,'Set PPTX_SAMPLE to a local sample deck');
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('/');
+  await expect(page.getByRole('button',{name:'Import PPTX'})).toBeVisible();
+  await page.getByLabel('Import PowerPoint presentation').setInputFiles(process.env.PPTX_SAMPLE);
+  await expect(page.getByRole('heading',{name:'Imported 27 slides'})).toBeVisible();
+  await page.getByRole('button',{name:'Continue',exact:true}).click();
+  await expect(page.locator('#status-bar')).toContainText('of 27');
+  await expect(page.locator('.canvas-normal .slide > img')).toBeVisible();
+  await page.reload();
+  await page.locator('.desktop-icon').dblclick();
+  await expect(page.locator('#status-bar')).toContainText('of 27');
+  await page.getByRole('button',{name:'▶ Present (F5)',exact:true}).click();
+  await page.getByRole('button',{name:'Next ▶',exact:true}).click();
+  await page.getByRole('button',{name:'Next ▶',exact:true}).click();
+  const game = page.locator('.present-overlay .slide');
+  await expect(game).toContainText('Which word in the sentence is a verb?');
+  await page.screenshot({path:'/tmp/slidestudio-game.png'});
+  await game.locator('.slide-el').filter({hasText:/^gobbled$/}).click();
+  await expect(game).not.toContainText('Which word in the sentence is a verb?');
+  await page.getByRole('button',{name:'Esc to Exit'}).click();
+  await page.locator('.slide-thumb').nth(2).click();
+  await page.locator('.canvas-normal [contenteditable="true"]').first().fill('Edited question');
+  await page.getByRole('button',{name:'File',exact:true}).click();
+  const downloading=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Export PPTX'}).click();
+  const download=await downloading;
+  const zip=await JSZip.loadAsync(await readFile(await download.path()));
+  expect(zip.file('ppt/slides/slide27.xml')).toBeTruthy();
+  expect(await zip.file('ppt/slides/slide3.xml').async('string')).toContain('Edited question');
+  expect(errors).toEqual([]);
+});

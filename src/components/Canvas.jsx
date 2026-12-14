@@ -136,7 +136,23 @@ function SelectionFrame({ el, onResize, onDelete, onDuplicate }) {
 /* ─────────────────────────────────────────────────────────────────────
    SlideElement
 ───────────────────────────────────────────────────────────────────── */
-function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDelete, onDuplicate }) {
+function ElementShape({el}) {
+  const fill = el.fillColor || '#e8734a';
+  const stroke = el.strokeColor || 'none';
+  const style = {fill, stroke, strokeWidth:el.strokeWidth || 0, vectorEffect:'non-scaling-stroke'};
+  const type = el.shapeType;
+  return <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none" style={{position:'absolute',inset:0,pointerEvents:'none'}}>
+    {type === 'circle' ? <ellipse cx="50" cy="50" rx="49" ry="49" style={style} />
+      : type === 'triangle' ? <polygon points="50,0 100,100 0,100" style={style} />
+      : type === 'star' ? <polygon points="50,0 61,35 98,35 68,57 79,95 50,72 21,95 32,57 2,35 39,35" style={style} />
+      : type === 'leftArrow' ? <polygon points="0,50 40,0 40,28 100,28 100,72 40,72 40,100" style={style} />
+      : type === 'rightArrow' ? <polygon points="100,50 60,0 60,28 0,28 0,72 60,72 60,100" style={style} />
+      : type === 'line' ? <line x1="0" y1="0" x2="100" y2="100" style={{...style,stroke:stroke === 'none' ? fill : stroke}} />
+      : <rect x="0" y="0" width="100" height="100" rx={type === 'rect' ? 0 : 5} style={style} />}
+  </svg>;
+}
+
+function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDelete, onDuplicate, onNavigate }) {
   const dragState = useRef(null);
   const textRef   = useRef(null);
 
@@ -284,15 +300,18 @@ function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDel
         top:    el.y,
         width:  el.w,
         height: el.h,
-        cursor: interactive ? 'move' : 'default',
+        transform: `rotate(${el.rotation || 0}deg) scale(${el.flipH ? -1 : 1}, ${el.flipV ? -1 : 1})`,
+        cursor: interactive ? 'move' : el.hyperlink && onNavigate ? 'pointer' : 'default',
+        pointerEvents: 'auto',
         overflow: 'visible', // allow handles to poke outside
       }}
       onMouseDown={handleMouseDown}
-      onClick={(e) => e.stopPropagation()} /* prevent click bubbling to slide deselect handler */
+      onClick={(e) => { if (interactive || onNavigate) e.stopPropagation(); if (!interactive && el.hyperlink) onNavigate?.(el.hyperlink); }}
     >
       {/* clip inner content so it doesn't overflow visually */}
       <div style={{ position: 'absolute', inset: 0, overflow: 'hidden', borderRadius: 'inherit' }}>
 
+        {el.type === 'text' && el.shapeType && <ElementShape el={{...el,fillColor:el.fillColor || 'transparent'}} />}
         {/* TEXT */}
         {el.type === 'text' && (
           <div
@@ -306,6 +325,8 @@ function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDel
               if (interactive && isSelected) e.stopPropagation();
             }}
             style={{
+              position: 'relative',
+              display: 'flex', flexDirection: 'column', justifyContent: el.verticalAlign || 'flex-start',
               fontFamily:     el.fontFamily || 'Calibri, sans-serif',
               fontSize:       (el.fontSize || 20) + 'px',
               fontWeight:     el.bold      ? '700' : '400',
@@ -315,10 +336,10 @@ function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDel
               color:          el.color     || 'inherit',
               width:          '100%',
               height:         '100%',
-              padding:        '6px 8px',
+              padding:        el.padding ? el.padding.map(n => `${n}px`).join(' ') : '6px 8px',
               boxSizing:      'border-box',
               outline:        'none',
-              lineHeight:     1.3,
+              lineHeight:     el.lineHeight || 1.3,
               whiteSpace:     'pre-wrap',
               wordBreak:      'break-word',
               cursor:         interactive ? (isSelected ? 'text' : 'move') : 'default',
@@ -330,26 +351,14 @@ function SlideElement({ el, interactive, isSelected, onSelect, onUpdateEl, onDel
         {/* IMAGE */}
         {el.type === 'image' && (
           el.src
-            ? <img src={el.src} alt="" draggable={false} style={{ width: '100%', height: '100%', objectFit: 'cover', pointerEvents: 'none' }} />
+            ? <img src={el.src} alt="" draggable={false} style={{ position:'absolute', width: `${100 / (1 - (el.crop?.l || 0) - (el.crop?.r || 0))}%`, height: `${100 / (1 - (el.crop?.t || 0) - (el.crop?.b || 0))}%`, left: `${-100 * (el.crop?.l || 0) / (1 - (el.crop?.l || 0) - (el.crop?.r || 0))}%`, top: `${-100 * (el.crop?.t || 0) / (1 - (el.crop?.t || 0) - (el.crop?.b || 0))}%`, objectFit: el.objectFit || 'cover', pointerEvents: 'none' }} />
             : <div style={{ border: '3px dashed rgba(0,0,0,.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: 'rgba(0,0,0,.35)', fontWeight: '600', fontSize: '14px', borderRadius: '6px' }}>
                 Click to add picture
               </div>
         )}
 
         {/* SHAPE */}
-        {el.type === 'shape' && (() => {
-          if (el.shapeType === 'triangle') {
-            return (
-              <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'flex-end', justifyContent: 'center' }}>
-                <div style={{ width: 0, height: 0, borderLeft: (el.w / 2) + 'px solid transparent', borderRight: (el.w / 2) + 'px solid transparent', borderBottom: el.h + 'px solid ' + (el.fillColor || '#e8734a') }} />
-              </div>
-            );
-          }
-          if (el.shapeType === 'star') {
-            return <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: el.fillColor || '#e8734a', fontSize: Math.min(el.w, el.h) * 0.85 + 'px', lineHeight: 1 }}>★</div>;
-          }
-          return <div style={{ width: '100%', height: '100%', background: el.fillColor || '#e8734a', borderRadius: el.shapeType === 'circle' ? '50%' : '8px' }} />;
-        })()}
+        {el.type === 'shape' && <ElementShape el={el} />}
 
         {/* STICKER */}
         {el.type === 'sticker' && (
@@ -426,7 +435,7 @@ function SmartArtTextPane({ el, onUpdate, onClose }) {
 /* ─────────────────────────────────────────────────────────────────────
    Canvas
 ───────────────────────────────────────────────────────────────────── */
-function Canvas({ slide, interactive, selectedElementId, setSelectedElementId, updateCurrentSlide }) {
+function Canvas({ slide, interactive, selectedElementId, setSelectedElementId, updateCurrentSlide, onNavigate }) {
   // ── ALL hooks must be called unconditionally ──
   const [textPaneElId, setTextPaneElId] = useState(null);
 
@@ -472,14 +481,18 @@ function Canvas({ slide, interactive, selectedElementId, setSelectedElementId, u
 
   return (
     <div
-      className={`slide ${themeClass}`}
+      className={`slide ${themeClass}${slide.contentBounds ? ' imported-slide' : ''}`}
       style={slide.customBg ? { background: slide.customBg } : {}}
       onClick={handleSlideClick}
     >
+      {slide.contentBounds && <div style={{position:'absolute',left:slide.contentBounds.x,top:slide.contentBounds.y,width:slide.contentBounds.w,height:slide.contentBounds.h,background:slide.customBg || '#fff',pointerEvents:'none'}} />}
+      {slide.backgroundImage && <img src={slide.backgroundImage} alt="" draggable={false} style={{position:'absolute',left:slide.contentBounds?.x || 0,top:slide.contentBounds?.y || 0,width:slide.contentBounds?.w || 960,height:slide.contentBounds?.h || 540,pointerEvents:'none'}} />}
+      <div style={{position:'absolute',inset:0,clipPath:slide.contentBounds ? `inset(${slide.contentBounds.y}px ${960-slide.contentBounds.x-slide.contentBounds.w}px ${540-slide.contentBounds.y-slide.contentBounds.h}px ${slide.contentBounds.x}px)` : undefined,pointerEvents:'none'}}>
       {slide.elements.map(el => (
         <SlideElement
           key={el.id}
           el={el}
+          onNavigate={onNavigate}
           interactive={interactive}
           isSelected={!!(interactive && el.id === selectedElementId)}
           onSelect={handleSelectEl}
@@ -488,6 +501,7 @@ function Canvas({ slide, interactive, selectedElementId, setSelectedElementId, u
           onDuplicate={() => handleDuplicateEl(el.id)}
         />
       ))}
+      </div>
 
       {textPaneEl && interactive && (
         <SmartArtTextPane
