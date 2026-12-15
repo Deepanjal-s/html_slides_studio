@@ -6,6 +6,16 @@ Website: [slidestudio.technikh.com](https://slidestudio.technikh.com/)
 
 ## User guide
 
+### Install and work offline
+
+Visit the app online once and wait for **Ready for offline adventures!**. On the home page, choose **Install Slide Studio** when your browser offers installation. The card is hidden when running as an installed app; **Not now** dismisses it until the page is reopened. On iPhone or iPad, Safari shows instructions to use **Share → Add to Home Screen**. Other browsers may offer installation in their browser menu. Browsers control install eligibility, so a native prompt requires pressing the install button.
+
+After the initial download, you can reopen the app, create and edit local presentations, import/export PPTX files, use guides, and present local slides without internet. Installing is optional for offline use. Local files stay in this browser on this device; clearing site data removes them. Keep PPTX backups. Cloud login, saving/loading from cloud, shared cloud presentation links, and external website links require internet. External fonts use a system font fallback offline.
+
+When a new version is available, the app asks you to save your work before choosing **Update now**. **Later** keeps your current session running. Offline caching requires HTTPS (or localhost for development); it is enabled in production builds, not the Vite development server.
+
+Developers can verify the production service worker with `npm run test:pwa`, or run `npm run build` followed by `npm run preview`. The PWA browser tests use port 4174 and Chrome. Static assets and both HTML entry points are precached; school APIs and student credentials are never cached by the service worker.
+
 ### Create or open a presentation
 
 1. On **My studio**, choose **New Presentation** to create a deck. Choose **Open a PowerPoint** to visit the import page, then **Choose a PPTX file** to open a file from your device.

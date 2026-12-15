@@ -1,4 +1,5 @@
 import React from 'react';
+import {InstallPrompt} from './PwaControls';
 import StudioShell, {Icon, SlideArt} from './StudioShell';
 import {LESSONS, STARTERS} from '../lib/lessons';
 
@@ -7,6 +8,7 @@ export default function Desktop({presentations,createPres,openPres,duplicatePres
   return <StudioShell page={page} onNavigate={onNavigate} onTour={onTour}>
     <header className="page-heading"><div><span className="eyebrow">LET’S MAKE SOMETHING BRILLIANT</span><h1>{lessonsPage?'A new skill. A new superpower.':'Hello, creator!'} <span className="greeting-spark">✦</span></h1><p>{lessonsPage?'Little lessons to help your big ideas shine.':'Your ideas belong on the big screen. What will you create today?'}</p></div><span className="student-level"><span/>Class 4 & 5</span></header>
     {!lessonsPage && <>
+      <InstallPrompt/>
       <section className="welcome-hero" id="home-create"><div className="hero-copy"><span className="hero-kicker"><span>✦</span> A SPACE FOR YOUR IMAGINATION</span><h2>Big ideas start<br/>with a little <span>slide.</span></h2><p>A story, a school project, or something just for fun.<br className="desktop-break"/> Let’s bring your ideas to life, one slide at a time.</p><button className="student-primary" onClick={()=>createPres('My brilliant presentation')}><Icon name="plus"/> <span>New Presentation</span><Icon name="arrow" size={19}/></button><span className="hero-footnote">No idea is too small. Start with yours.</span></div><SlideArt/></section>
       <div className="quick-action-grid"><button className="quick-action" id="home-import" onClick={onImport} disabled={fileBusy}><span className="action-icon peach"><Icon name="upload" size={26}/></span><span><strong>Have a PowerPoint already?</strong><small>Open it here and make it your own.</small></span><Icon name="arrow"/></button><button className="quick-action" id="home-learn" onClick={()=>onNavigate('lessons')}><span className="action-icon mint"><Icon name="book" size={26}/></span><span><strong>A little help getting started?</strong><small>Follow a guide. Discover a new skill.</small></span><Icon name="arrow"/></button></div>
       <section id="home-projects" className="home-section"><div className="section-heading"><div><h2>Your creations <span className="count-pill">{presentations.length}</span></h2><p>Pick up where your imagination left off.</p></div><span className="muted-note">Saved in this browser</span></div>
