@@ -1,3 +1,4 @@
+import AppVersion from './components/AppVersion';
 import PwaStatus from './components/PwaControls';
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -6,6 +7,6 @@ import App from './App.jsx'
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>
-    <App /><PwaStatus/>
+    <App /><PwaStatus/><AppVersion/>
   </StrictMode>,
 )

@@ -1,4 +1,4 @@
-import {createStudentSso} from '../../student-sso-backend/client/student-sso.js';
+import {createStudentSso} from './studentSso.js';
 export const CLOUD_SESSION_KEY='slide-studio-student-session';
 export const SSO_URL=import.meta.env?.VITE_STUDENT_SSO_URL||'https://sso.technikh.com';
 // Retire the old tab-stored admission/phone credentials on upgrade.

@@ -1,0 +1,2 @@
+.app-version{position:fixed;left:max(10px,env(safe-area-inset-left));bottom:max(7px,env(safe-area-inset-bottom));z-index:9999;display:block;max-width:calc(100vw - 20px);padding:4px 9px;border:1px solid #ddd5eb;border-radius:20px;background:rgba(251,250,255,.94);color:#68577e;box-shadow:0 2px 9px #30254710;font:10px/1.4 ui-monospace,SFMono-Regular,Consolas,monospace;letter-spacing:.1px;white-space:nowrap;user-select:text;backdrop-filter:blur(8px)}
+@media print{.app-version{display:none}}

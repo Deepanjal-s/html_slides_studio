@@ -12,6 +12,8 @@ Visit the app online once and wait for **Ready for offline adventures!**. On the
 
 After the initial download, you can reopen the app, create and edit local presentations, import/export PPTX files, use guides, and present local slides without internet. Installing is optional for offline use. Local files stay in this browser on this device; clearing site data removes them. Keep PPTX backups. Cloud login, saving/loading from cloud, shared cloud presentation links, and external website links require internet. External fonts use a system font fallback offline.
 
+A floating badge in the bottom-left shows the running build, such as `v2026.12.15-143012-a1b2c3` (India Standard Time). Each build gets a unique version, recorded in `version.json` and the HTML metadata; versioned bundles and the service-worker precache refresh cached app files. Online apps check for updates on focus/reconnection and periodically. The badge continues to show the active version until an update is accepted.
+
 When a new version is available, the app asks you to save your work before choosing **Update now**. **Later** keeps your current session running. Offline caching requires HTTPS (or localhost for development); it is enabled in production builds, not the Vite development server.
 
 Developers can verify the production service worker with `npm run test:pwa`, or run `npm run build` followed by `npm run preview`. The PWA browser tests use port 4174 and Chrome. Static assets and both HTML entry points are precached; school APIs and student credentials are never cached by the service worker.

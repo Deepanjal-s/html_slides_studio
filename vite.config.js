@@ -1,11 +1,15 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import {createAppVersion,buildVersionPlugin} from './build/appVersion.js'
+
+const appVersion=createAppVersion()
 
 // https://vite.dev/config/
 export default defineConfig({
   base: '/',
-  plugins: [react(), VitePWA({
+  define: {__APP_VERSION__:JSON.stringify(appVersion)},
+  plugins: [react(), buildVersionPlugin(appVersion), VitePWA({
     registerType: 'prompt',
     injectRegister: false,
     manifest: {
@@ -18,6 +22,8 @@ export default defineConfig({
     workbox: {
       globPatterns: ['**/*.{js,css,html,svg,png,webmanifest,woff2}'],
       clientsClaim: true,
+      cleanupOutdatedCaches: true,
+      additionalManifestEntries: [{url:'version.json',revision:appVersion}],
       navigateFallback: 'index.html',
       navigateFallbackDenylist: [/^\/present\.html/],
       ignoreURLParametersMatching: [/^utm_/, /^fbclid$/, /^local$/, /^start$/, /^pin$/, /^id$/],
