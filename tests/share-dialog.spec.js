@@ -17,10 +17,6 @@ test('one click Share saves the current presentation and shows a scannable QR an
   const school=mockSchool();await school.install(page);await create(page);
   await page.context().grantPermissions(['clipboard-read','clipboard-write']);
   await page.locator('.cloud-entry').first().click();
-  await page.getByText('School connection (for teachers)',{exact:true}).click();
-  await page.getByLabel('School connection PIN',{exact:true}).fill('synthetic-pin');
-  await page.getByRole('button',{name:'Connect',exact:true}).click();
-  await expect(page.locator('.cloud-notice')).toContainText('Connected');
   await credentials(page);await expect(page.getByText('Hello, Test A!',{exact:true})).toBeVisible();
   await page.getByRole('button',{name:'Close student cloud'}).click();
   await page.getByRole('button',{name:'Share',exact:true}).click();
@@ -45,13 +41,11 @@ test('one click Share saves the current presentation and shows a scannable QR an
   await page.screenshot({path:'/tmp/slide-studio-share-qr.png'});
 });
 
-test('Share continues after sign-in and a missing PIN, without a separate cloud-save step',async({page})=>{
+test('Share continues after sign-in without a PIN, without a separate cloud-save step',async({page})=>{
   const school=mockSchool();await school.install(page);await create(page);
   await page.getByRole('button',{name:'Share',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Share your presentation',exact:true})).toBeVisible();
   await credentials(page);
-  await page.getByLabel('School connection PIN',{exact:true}).fill('synthetic-pin');
-  await page.getByRole('button',{name:'Create share link',exact:true}).click();
   await expect(page.getByRole('img',{name:'QR code for Share this current story'})).toBeVisible();
   expect(school.documents.size).toBe(1);
 });
@@ -59,8 +53,6 @@ test('Share continues after sign-in and a missing PIN, without a separate cloud-
 test('one-click Share preserves conflict protection and can share a separate copy',async({page})=>{
   const school=mockSchool();await school.install(page);await create(page);
   await page.getByRole('button',{name:'Share',exact:true}).click();await credentials(page);
-  await page.getByLabel('School connection PIN',{exact:true}).fill('synthetic-pin');
-  await page.getByRole('button',{name:'Create share link',exact:true}).click();
   await expect(page.getByRole('img',{name:'QR code for Share this current story'})).toBeVisible();
   await page.getByRole('button',{name:'Close student cloud'}).click();
   const previous=[...school.documents.values()][0];previous.version++;

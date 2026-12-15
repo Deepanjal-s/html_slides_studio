@@ -45,10 +45,10 @@ export async function openLocalPresenter(presentation,start=0){
   try{await storePresenterSnapshot(id,structuredClone(presentation));}
   catch{throw new Error('This device could not prepare your slides. Free some browser storage or save a PowerPoint copy.');}
 }
-export function buildShareUrl({pin,id,token,start=0},base=window.location.href){
-  if(!String(pin || '').trim()||!UUID.test(id || '')||!UUID.test(token || ''))throw new Error('A school PIN and a valid shared presentation are required.');
+export function buildShareUrl({id,token,start=0},base=window.location.href){
+  if(!UUID.test(id || '')||!UUID.test(token || ''))throw new Error('A valid shared presentation and token are required.');
   const url=presenterUrl(base);
-  url.searchParams.set('pin',String(pin).trim());url.searchParams.set('id',id);
+  url.searchParams.set('id',id);
   if(start>0)url.searchParams.set('start',String(Math.floor(start)));
   url.hash=new URLSearchParams({share:token}).toString();
   return url.href;
@@ -61,6 +61,6 @@ export function parsePresenterLink(href){
   if(local){if(!UUID.test(local))throw new Error('This local presentation link is invalid.');return {local,start};}
   const pin=url.searchParams.get('pin');const id=url.searchParams.get('id');
   const token=new URLSearchParams(url.hash.slice(1)).get('share');
-  if(!pin?.trim()||!UUID.test(id || '')||!UUID.test(token || ''))throw new Error('This share link is incomplete. Ask the sender to copy a fresh presentation link.');
-  return {pin:pin.trim(),id,token,start};
+  if(!UUID.test(id || '')||!UUID.test(token || ''))throw new Error('This share link is incomplete. Ask the sender to copy a fresh presentation link.');
+  return {pin:pin?.trim()||null,id,token,start};
 }

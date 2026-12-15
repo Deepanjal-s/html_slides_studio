@@ -58,5 +58,5 @@ export async function unpackCloudDocument(document) {
 }
 export function cloudLinkFor(session,result) {
   if(!result?.id || !Number.isInteger(result.version) || result.version<1)throw new Error('The cloud did not confirm the save. Please refresh your cloud list before trying again.');
-  return {project:session.config.url,admission:session.student.admission_number.toLowerCase().trim(),id:result.id,version:result.version};
+  return {server:session.server,accountKey:session.accountKey,id:result.id,version:result.version};
 }

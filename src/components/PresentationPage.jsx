@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import PresentOverlay from './PresentOverlay';
 import {loadPresenterSnapshot,parsePresenterLink} from '../lib/presenter';
-import {createStudentCloud,fetchSchoolConfig} from '../lib/studentCloud';
+import {createStudentCloud} from '../lib/studentCloud';
 import {unpackCloudDocument} from '../lib/cloudDocument';
 
 export default function PresentationPage(){
@@ -29,11 +29,8 @@ export default function PresentationPage(){
         if(cancelled)return;
         if(!deck)throw new Error('These local slides are no longer available. Choose Present again in the editor. Local preview links work only in the browser where they were created.');
       }else{
-        setProgress('Connecting to the school cloud…');
-        const config=await fetchSchoolConfig(link.pin,fetch,{persist:false});
-        if(cancelled)return;
         setProgress('Loading the shared presentation…');
-        const saved=await createStudentCloud({config}).readShared(link.id,link.token);
+        const saved=await createStudentCloud().readShared(link.id,link.token);
         if(cancelled)return;
         setProgress('Preparing pictures and slides…');
         deck=await unpackCloudDocument(saved.document);

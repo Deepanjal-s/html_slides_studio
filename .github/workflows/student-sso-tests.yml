@@ -1,0 +1,26 @@
+name: Student SSO backend checks
+on:
+  push:
+    paths: ['student-sso-backend/**', '.github/workflows/student-sso-tests.yml']
+  pull_request:
+    paths: ['student-sso-backend/**', '.github/workflows/student-sso-tests.yml']
+permissions:
+  contents: read
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: student-sso-backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: student-sso-backend/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npx playwright install --with-deps chrome
+      - run: npm run test:browser

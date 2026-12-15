@@ -53,7 +53,8 @@ test('unsafe website links are rejected and action links can be assigned to exis
   await expect(page.getByLabel('Button and link tools')).toContainText('Last slide → Slide 3');
 });
 
-test('view and edit the imported maths quiz answer links',{skip:!process.env.MATHS_QUIZ_SAMPLE},async({page})=>{
+test('view and edit the imported maths quiz answer links',async({page})=>{
+  test.skip(!process.env.MATHS_QUIZ_SAMPLE,'Set MATHS_QUIZ_SAMPLE to include the reference quiz.');
   await page.goto('/');
   await page.getByLabel('Import PowerPoint presentation').setInputFiles(process.env.MATHS_QUIZ_SAMPLE);
   await expect(page.locator('#status-bar')).toContainText('of 27');

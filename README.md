@@ -105,33 +105,17 @@ Opening cloud work creates a local copy and opens it in the editor. Your other l
 
 **Refresh** reloads the cloud list. If another device saved a newer version, the app reports a conflict instead of silently replacing it. Open the newer cloud version or choose **Save as a new cloud copy** to keep both. Duplicating a local presentation starts an independent cloud copy on its next cloud save.
 
-Use **Sign out** inside **My cloud** when finished. Sign-in lasts for up to eight hours in that browser tab. It is not shared with the quiz app or other devices. Signing out removes the saved sign-in details and cloud list; local presentations, including cloud work already opened on this device, remain in this browser.
+Use **Sign out** inside **My cloud** when finished. Sign-in lasts up to eight hours and is shared with apps connected to the same SSO service in this browser. Signing out revokes that session across the connected apps. Other browser profiles/devices have separate sessions. Local presentations remain on this device.
 
 If the internet is unavailable, keep working locally and try your cloud save again later. The app never reports a failed cloud request as saved. Presentations can contain up to 500 slides and a cloud document can be up to 40 MB; repeated embedded media is stored once per document to reduce upload size. You can always export a PPTX backup.
 
-If sign-in reports a school connection problem, a teacher can expand **School connection (for teachers)** and enter the school connection PIN. If the cloud reports a missing setup step, the teacher must apply the database migration in the developer instructions below. You can dismiss sign-in with **Keep creating on this device**.
+If the school sign-in service is unavailable, keep working locally and ask your teacher to check its setup. No school PIN is needed in this client. You can dismiss sign-in with **Keep creating on this device**.
 
 ### Share the current presentation in one click
 
-Choose **Share** in the editor top bar. When you are signed in and the school PIN is known, the app automatically saves the current presentation, enables its read-only link, and opens a dedicated share modal. There is no separate cloud-library or Save to cloud step.
+Choose **Share** in the editor top bar. The app signs you in if necessary, saves the current deck, enables its read-only link and shows a QR code plus **Copy link**. The QR is generated locally; a loading indicator appears while saving and preparing it.
 
-The modal shows a QR code for the share URL and a **Copy link** button. Scan the QR code from another device or copy the link to send it. The QR code is generated locally in the browser; no external QR service receives the URL. A progress indicator appears while checking the connection, saving the current slides, creating the link, and drawing the QR code.
-
-If you are not signed in, the same modal asks for sign-in first and continues the share flow. If the school PIN is unknown, enter it once and choose **Create share link**. The PIN entered during school connection is reused automatically and kept only in memory until sign-out or reload. Sharing a newer cloud version from another device still triggers conflict protection; **Share as a new cloud copy** keeps both versions.
-
-For an older saved presentation, **My cloud** still offers **Copy share URL** and **Stop sharing** beside each item. If the browser blocks clipboard access, select and copy the displayed URL. The read-only viewer opens in `present.html` without student login.
-
-The URL has this shape:
-
-```text
-https://<app-host>/present.html?pin=<school-connection-PIN>&id=<slide_studio_presentations-row-UUID>#share=<read-only-token>
-```
-
-The PIN and row UUID are query parameters; an additional unguessable token in the fragment authorizes viewing that specific presentation. The link includes the school connection PIN, so share it only with the intended audience. It contains no student admission number or phone number. The viewer does not persist the PIN or replace its browser’s saved school configuration. It also sets a no-referrer policy.
-
-Sharing is opt-in. A PIN and row UUID alone do not expose private presentations. **Stop sharing** invalidates the token; copying a new link afterwards creates a new token, and old links remain invalid. A link that remains enabled shows the latest cloud-saved version, rather than unsaved local edits. Speaking notes are excluded from shared responses. Shared viewing does not allow editing or cloud saving. Turning sharing off blocks subsequent loads; it cannot retract slides already delivered to someone’s browser.
-
-This feature requires [the presentation sharing migration](supabase/migrations/20261214_presentation_sharing.sql) after the base student-cloud migration. Loading errors offer **Try again** and **Open Slide Studio**. Incomplete links are rejected before any school connection request.
+Share links use `present.html?id=<cloud-row-UUID>#share=<read-only-token>`. They contain no admission, phone or school PIN. Anyone holding a link can view the saved presentation without sign-in. Speaking notes are excluded. **My cloud → Stop sharing** revokes its link; sharing again creates a new token. Cloud viewing requires internet. Local **Present** still opens a separate viewer tab and works offline after the app is cached.
 
 ### Editor keyboard shortcuts
 
@@ -264,25 +248,13 @@ Browser tests start Vite automatically, or reuse a running server at `http://127
 
 ### Set up optional student cloud storage
 
-For reuse in other apps, see [Optional student login integration](OPTIONAL_STUDENT_LOGIN_INTEGRATION.md).
+Deploy the [Express SSO backend](student-sso-backend/README.md) against the Ledger's existing Supabase `public.students` directory. Its instructions cover the required private SQL migrations, canonical phone preparation, restricted PostgreSQL role, environment settings, custom domain and tests. No migration or deployment is performed automatically by the frontend build.
 
-The integration follows the existing quiz app’s `STUDENT_LOGIN_INTEGRATION.md` and companion specifics: admission number and registered phone are verified through `public.choice_student_identity(p_admission, p_phone)`. It does not add student rosters, SMS verification, or Supabase Auth users. There is no direct roster-table fallback in Slide Studio.
+Set `VITE_STUDENT_SSO_URL` in `.env.local` for local development, or at build time for another API origin; the default is `https://sso.technikh.com`. This is a public URL. Database credentials and encryption secrets belong only on the server. Guest editing stays available without a running backend.
 
-1. Use the **same Supabase project** as the school quiz app. The existing `public.choice_student_identity(text, text)` function must already be installed and usable by the public browser client.
-2. In that project’s Supabase SQL Editor, run [the cloud migration](supabase/migrations/20261214_student_cloud.sql), then [the sharing migration](supabase/migrations/20261214_presentation_sharing.sql). It creates `slide_studio_presentations` and `slide_studio_student_action`. It does not modify existing quiz data or rosters. This repository change does not apply the migration to the live database automatically.
-3. Supply a working public project URL and anon/publishable browser key. `src/lib/cloudConfig.js` starts with the public configuration from the quiz app. If the API rejects that configuration, update it or use the connection PIN in the login dialog. That PIN calls the existing configuration service and supports its documented URL/key aliases.
-4. For a local/build-time override, copy `.env.example` to `.env.local`, set **both** `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`, then restart Vite or rebuild. Build-time configuration takes priority over a stored school connection. These values are public client configuration: **never use a service-role or secret server key**. Alternatively, update the checked-in public configuration for the deployment.
-5. Test with a school-approved test student. Verify login, cloud save, reopening on a second browser profile, sign-out, and an incorrect-credentials attempt. Do not use a real student’s contact details in automated tests.
+The backend verifies exact admission and full canonical registered phone within a trusted school, then issues a secure HttpOnly session. Every cloud call is authorized by server-derived school/student UUIDs. Browser storage contains no phone credentials. Loaded document text is sanitized and writes retain optimistic version checks.
 
-The configuration lookup sends `POST {uuid: "", pin: "<entered PIN>"}` to `https://expressjs-api-intranet-nameserver.onrender.com/api/config/get`. The connection settings are stored under `slide-studio-cloud-config`; the PIN is not persisted. No default PIN is submitted automatically.
-
-**Cloud authorization:** every `list`, `load`, and `save` RPC calls the existing credential-verification function inside PostgreSQL. The owner is derived from its verified admission number, never from a client-supplied owner field. The presentation table has RLS enabled and direct access revoked from `PUBLIC`, `anon`, and `authenticated`; only the restricted RPC is granted to the browser roles. The function uses an empty search path. Optimistic version checks prevent stale writes. Applying only the frontend without the migration will show setup feedback rather than silently falling back to public table reads.
-
-**Session and document handling:** identity and the phone needed for verification are kept in memory and this tab’s namespaced `sessionStorage`, not persistent local storage. They are sent only in HTTPS RPC request bodies, never URLs. Cloud documents contain presentation data rather than login credentials. Loaded text is sanitized before rendering; media is restored from embedded data URLs. Cloud load creates a new local ID while retaining the cloud ID/version for later saves.
-
-To change the school project, sign out before changing the connection. A local presentation’s cloud association is checked against the current project and verified student before an update; otherwise saving makes a new cloud copy for that student.
-
-The PostgreSQL tests run the actual migration in an embedded PGlite database with synthetic identities. Browser cloud tests intercept RPCs with synthetic accounts and check guest use, save/load across browser profiles, sign-out, wrong credentials, offline requests, stale versions, missing setup, and HTML sanitization. These tests do **not** prove that the migration is installed or that live school credentials are valid.
+The cutover intentionally resets old test cloud rows/sessions and revokes legacy public student RPC grants. Do not apply the historical `supabase/migrations/20261214_*` scripts as the new installation path. Other apps still using the old quiz login must be migrated/disabled before that coordinated cutover. See the backend README for the exact migration order.
 
 ### Source map
 
@@ -309,9 +281,9 @@ The PostgreSQL tests run the actual migration in an embedded PGlite database wit
 | `src/lib/presentationStorage.js` | IndexedDB persistence and migration from local storage |
 | `src/components/StudentCloud.jsx` | Optional sign-in, student session, cloud library and one-click sharing |
 | `src/components/ShareLinkResult.jsx` | Locally generated share QR code and clipboard controls |
-| `src/lib/studentCloud.js` | Public connection config, student identity RPC, cloud requests and error handling |
+| `src/lib/studentCloud.js` | Shared SSO adapter, cookie-backed cloud requests and legacy-session cleanup |
 | `src/lib/cloudDocument.js` | Media deduplication, document restoration and text sanitization |
-| `supabase/migrations/20261214_student_cloud.sql` | Private cloud table and credential-verified RPC |
+| `supabase/migrations/20261214_student_cloud.sql` | Historical credential-based schema (superseded by backend migrations) |
 | `supabase/migrations/20261214_presentation_sharing.sql` | Owner-controlled share tokens and read-only shared loading |
 | `src/index.css` | App styling and slide themes |
 | `tests/pptx.test.js` | PPTX unit and round-trip tests |
@@ -343,3 +315,9 @@ For this repository:
 4. Enable **Enforce HTTPS** once GitHub has provisioned the certificate.
 
 `public/CNAME` is copied into the build. Vite's `base` is `/` for the custom domain. If deploying to a repository URL such as `https://pragament.github.io/html_slides_studio/` instead, change `base` in `vite.config.js` to `/html_slides_studio/` and remove or update the custom-domain configuration.
+
+## Shared student sign-in backend
+
+See [local TypeScript setup and Render Free deployment](student-sso-backend/LOCAL_AND_RENDER_DEPLOYMENT.md) for the backend build, database preparation, environment variables and custom-domain steps.
+
+The standalone [student SSO backend](student-sso-backend/README.md) provides Express-based, cookie-backed student sessions for Slide Studio, HTML Studio and Sheet Studio using the same school Supabase identity function. It includes local/deployment setup, a reusable frontend adapter and tests. It is deployed separately from GitHub Pages. This client now uses that shared service; HTML/Sheet clients require their own adapter integration.

@@ -1,5 +1,7 @@
 # Optional Supabase connection and student login for new apps
 
+> Historical quiz-login reference. Slide Studio now uses the [shared Express SSO integration](student-sso-backend/README.md) with the Ledger `public.students` schema and full canonical phone verification. Use that guide for new shared-sign-in apps; the PIN/tab-stored-phone flow below is not the current Slide Studio implementation.
+
 Use this guide when adding the school’s existing PIN-selected Supabase connection and student identity flow to another browser app. The app should remain usable locally without a connection or login.
 
 This is an implementation guide based on Slide Studio and the quiz app’s student-login contract. It does not assert that a particular key is valid or that any new app’s database migration has been installed. Examples use placeholders; do not copy a real student’s phone number, an actual connection PIN, or a private server key into source code.
