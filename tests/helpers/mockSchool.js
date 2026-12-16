@@ -1,3 +1,7 @@
+// Made-up school PINs. Like the real multi-school SSO backend: MOCK_PIN is this mock's school,
+// OTHER_SCHOOL_PIN is a real PIN for a different school, any other PIN is unknown.
+export const MOCK_PIN='5050',OTHER_SCHOOL_PIN='6060';
+const pinError=pin=>!pin?[400,'PIN_REQUIRED','Enter your school PIN.']:pin===MOCK_PIN?null:pin===OTHER_SCHOOL_PIN?null:[400,'SCHOOL_PIN_REJECTED','That school PIN did not work. Check it with your teacher.'];
 export function mockSchool(){
   const documents=new Map(),sessions=new Map();const flags={offline:false,missing:false,sharedResponseGate:null};let requests=0;
   const install=async page=>{
@@ -8,14 +12,20 @@ export function mockSchool(){
       const send=data=>route.fulfill({json:data});
       const token=req.headers().cookie?.match(/mock-sso=([^;]+)/)?.[1],student=sessions.get(token);
       if(path==='/api/auth/login'){
+        const rejected=pinError(body.pin);if(rejected)return failure(...rejected);
+        // The other school's PIN is valid, but these students are not in that school.
+        if(body.pin!==MOCK_PIN)return failure(401,'STUDENT_REJECTED','Unable to verify these details. Check your admission number and registered phone number, or contact the school.');
         const admission=body.admission?.toLowerCase();
         if(!(admission==='student-a'&&body.phone==='9990000001'||admission==='student-b'&&body.phone==='9990000002'))return failure(401,'STUDENT_REJECTED','Unable to verify these details. Check your admission number and registered phone number, or contact the school.');
-        const next={student:{name:admission==='student-a'?'Test A':'Test B'},accountKey:admission,csrfToken:crypto.randomUUID(),expiresAt:Date.now()+28800000};
+        const next={student:{name:admission==='student-a'?'Test A':'Test B'},school:{name:'Mock School'},accountKey:admission,csrfToken:crypto.randomUUID(),expiresAt:Date.now()+28800000};
         const id=crypto.randomUUID();sessions.set(id,next);
         return route.fulfill({headers:{'Set-Cookie':`mock-sso=${id}; Path=/; Secure; HttpOnly; SameSite=None`},json:next});
       }
       if(path==='/api/shared/slidestudio/read'){
         if(flags.sharedResponseGate)await flags.sharedResponseGate;
+        const rejected=pinError(body.pin);if(rejected)return failure(...rejected);
+        // The other school's database does not hold this school's presentations.
+        if(body.pin!==MOCK_PIN)return failure(404,'NOT_FOUND','This shared presentation is unavailable.');
         const saved=[...documents.values()].find(d=>d.id===body.id&&d.share_token&&d.share_token===body.token);
         if(!saved)return failure(404,'NOT_FOUND','This shared presentation is unavailable.');
         const result=structuredClone(saved);for(const slide of result.document.presentation.slides)delete slide.notes;return send({data:result});
@@ -27,6 +37,7 @@ export function mockSchool(){
       if(flags.missing)return failure(503,'APP_NOT_CONFIGURED','Your school cloud needs a setup step.');
       const owner=student.accountKey;
       if(path==='/api/apps/slidestudio/share'){
+        if(body.action==='share'){const rejected=pinError(body.pin);if(rejected)return failure(...rejected);if(body.pin!==MOCK_PIN)return failure(400,'SCHOOL_PIN_MISMATCH','That PIN is for a different school. Use your own school PIN.');}
         const saved=documents.get(`${owner}:${body.id}`);if(!saved)return failure(404,'NOT_FOUND','Presentation unavailable.');
         saved.share_token=body.action==='share'?(saved.share_token||crypto.randomUUID()):null;return send({data:{id:saved.id,share_token:saved.share_token,version:saved.version}});
       }

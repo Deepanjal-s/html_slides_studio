@@ -1,9 +1,10 @@
 import {test,expect} from '@playwright/test';
 
-import {mockSchool} from './helpers/mockSchool.js';
+import {mockSchool,MOCK_PIN,OTHER_SCHOOL_PIN} from './helpers/mockSchool.js';
 
 async function openCloud(page){await page.locator('.cloud-entry').first().click();await expect(page.getByRole('dialog')).toBeVisible();}
 async function signIn(page,student='a'){
+  await page.getByLabel('School PIN',{exact:true}).fill(MOCK_PIN);
   await page.getByLabel('Admission number',{exact:true}).fill(`STUDENT-${student.toUpperCase()}`);
   await page.getByLabel('Registered phone number',{exact:true}).fill(student==='a'?'9990000001':'9990000002');
   await page.getByRole('button',{name:'Sign in to my cloud'}).click();
@@ -52,6 +53,7 @@ test('student saves on one device, loads on another, and signs out without losin
 test('wrong credentials, offline saves, conflicts and absent migrations give recoverable feedback',async({page})=>{
   const school=mockSchool();await school.install(page);await page.goto('/');
   await page.getByRole('button',{name:'New Presentation',exact:false}).click();await openCloud(page);
+  await page.getByLabel('School PIN',{exact:true}).fill(MOCK_PIN);
   await page.getByLabel('Admission number',{exact:true}).fill('STUDENT-A');
   await page.getByLabel('Registered phone number',{exact:true}).fill('wrong');
   await page.getByRole('button',{name:'Sign in to my cloud'}).click();
@@ -88,4 +90,35 @@ test('cloud-loaded text is sanitized in the real browser before rendering',async
     return {html:restored.slides[0].elements[0].content,executed:!!window.cloudXss};
   });
   expect(result.html).toBe('<b>Safe</b>');expect(result.executed).toBe(false);
+});
+
+test('school PIN: masked, wrong or other-school PIN refused and not remembered, right PIN remembered and forgettable',async({page})=>{
+  const school=mockSchool();await school.install(page);await page.goto('/');
+  await page.getByRole('button',{name:'New Presentation',exact:false}).click();await openCloud(page);
+  const pin=page.getByLabel('School PIN',{exact:true});
+  await expect(pin).toBeFocused();await expect(pin).toHaveAttribute('type','password');
+  await page.getByRole('button',{name:'Show school PIN'}).click();await expect(pin).toHaveAttribute('type','text');
+  await page.getByRole('button',{name:'Hide school PIN'}).click();await expect(pin).toHaveAttribute('type','password');
+  await page.getByLabel('Admission number',{exact:true}).fill('STUDENT-A');
+  await page.getByLabel('Registered phone number',{exact:true}).fill('9990000001');
+  await page.getByRole('button',{name:'Sign in to my cloud'}).click();
+  expect(await pin.evaluate(el=>el.validity.valueMissing)).toBe(true);
+  await pin.fill('0000');await page.getByLabel('Registered phone number',{exact:true}).fill('9990000001');
+  await page.getByRole('button',{name:'Sign in to my cloud'}).click();
+  await expect(page.getByRole('alert')).toContainText('school PIN did not work');
+  await expect(page.getByLabel('Registered phone number',{exact:true})).toHaveValue('');
+  expect(await page.evaluate(()=>localStorage.getItem('slide-studio-school-pin'))).toBe(null);
+  await pin.fill(OTHER_SCHOOL_PIN);await page.getByLabel('Registered phone number',{exact:true}).fill('9990000001');
+  await page.getByRole('button',{name:'Sign in to my cloud'}).click();
+  await expect(page.getByRole('alert')).toContainText('Unable to verify');
+  expect(await page.evaluate(()=>localStorage.getItem('slide-studio-school-pin'))).toBe(null);
+  await signIn(page);
+  expect(await page.evaluate(()=>localStorage.getItem('slide-studio-school-pin'))).toBe(MOCK_PIN);
+  expect(await page.evaluate(()=>JSON.stringify(localStorage)+JSON.stringify(sessionStorage))).not.toContain('9990000001');
+  await page.getByRole('button',{name:'Sign out',exact:true}).click();
+  await page.getByRole('button',{name:'Keep creating on this device'}).click();await openCloud(page);
+  await expect(pin).toHaveValue(MOCK_PIN);await expect(pin).toHaveAttribute('type','password');
+  await expect(page.getByLabel('Admission number',{exact:true})).toBeFocused();
+  await page.getByRole('button',{name:'Forget it'}).click();
+  await expect(pin).toHaveValue('');expect(await page.evaluate(()=>localStorage.getItem('slide-studio-school-pin'))).toBe(null);
 });

@@ -1,6 +1,6 @@
 import {test,expect} from '@playwright/test';
 import jsQR from 'jsqr';
-import {mockSchool} from './helpers/mockSchool.js';
+import {mockSchool,MOCK_PIN} from './helpers/mockSchool.js';
 
 async function create(page){
   await page.goto('/');await page.getByRole('button',{name:'New Presentation',exact:false}).click();
@@ -8,6 +8,7 @@ async function create(page){
   await page.locator('.canvas-normal [contenteditable="true"]').first().fill('My latest idea, ready to share');
 }
 async function credentials(page){
+  await page.getByLabel('School PIN',{exact:true}).fill(MOCK_PIN);
   await page.getByLabel('Admission number',{exact:true}).fill('STUDENT-A');
   await page.getByLabel('Registered phone number',{exact:true}).fill('9990000001');
   await page.getByRole('button',{name:'Sign in to my cloud'}).click();
@@ -41,7 +42,7 @@ test('one click Share saves the current presentation and shows a scannable QR an
   await page.screenshot({path:'/tmp/slide-studio-share-qr.png'});
 });
 
-test('Share continues after sign-in without a PIN, without a separate cloud-save step',async({page})=>{
+test('Share continues straight after sign-in (PIN entered at sign-in is reused), without a separate cloud-save step',async({page})=>{
   const school=mockSchool();await school.install(page);await create(page);
   await page.getByRole('button',{name:'Share',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Share your presentation',exact:true})).toBeVisible();

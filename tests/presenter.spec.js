@@ -1,11 +1,12 @@
 import {test,expect} from '@playwright/test';
-import {mockSchool} from './helpers/mockSchool.js';
+import {mockSchool,MOCK_PIN,OTHER_SCHOOL_PIN} from './helpers/mockSchool.js';
 
 async function newPresentation(page){
   await page.goto('/');await page.getByRole('button',{name:'New Presentation',exact:false}).click();
 }
 async function saveCloud(page){
   await page.locator('.cloud-entry').first().click();
+  await page.getByLabel('School PIN',{exact:true}).fill(MOCK_PIN);
   await page.getByLabel('Admission number',{exact:true}).fill('STUDENT-A');
   await page.getByLabel('Registered phone number',{exact:true}).fill('9990000001');
   await page.getByRole('button',{name:'Sign in to my cloud'}).click();
@@ -33,9 +34,9 @@ test('copy share URL opens anonymously on another device, shows loading, and can
   await page.locator('.canvas-normal [contenteditable="true"]').first().fill('Hello, shared audience!');
   await saveCloud(page);
   await page.getByRole('button',{name:'Copy share URL for A shareable story',exact:true}).click();
-  const link=page.getByLabel('Presentation share URL',{exact:true});await expect(link).toHaveValue(/present\.html\?id=/);
+  const link=page.getByLabel('Presentation share URL',{exact:true});await expect(link).toHaveValue(/present\.html\?pin=/);
   const href=await link.inputValue();
-  const parsed=new URL(href);expect(new URLSearchParams(parsed.hash.slice(1)).get('share')).toBeTruthy();
+  const parsed=new URL(href);expect(parsed.searchParams.get('pin')).toBe(MOCK_PIN);expect(new URLSearchParams(parsed.hash.slice(1)).get('share')).toBeTruthy();
   expect(parsed.searchParams.has('phone')).toBe(false);expect(parsed.searchParams.has('admission')).toBe(false);
   const context=await browser.newContext();const viewer=await context.newPage();await school.install(viewer);
   let release;school.flags.sharedResponseGate=new Promise(resolve=>{release=resolve;});
@@ -77,10 +78,36 @@ test('From Current opens the selected slide in the new presenter',async({page})=
   await expect(viewer.locator('.present-overlay .slide')).toContainText('Start on this second slide');
 });
 
-test('sharing needs no PIN and restores cookie sign-in after a page reload',async({page})=>{
+test('share links carry the school PIN; cookie sign-in survives a reload',async({page})=>{
  const school=mockSchool();await school.install(page);await newPresentation(page);await saveCloud(page);
  await page.reload();await expect(page.getByRole('button',{name:'My cloud',exact:false}).first()).toBeVisible();
  await page.getByRole('button',{name:'Open My brilliant presentation',exact:true}).click();await page.getByRole('button',{name:'Share',exact:true}).click();
- const link=page.getByLabel('Presentation share URL',{exact:true});await expect(link).toHaveValue(/present\.html\?id=/);expect(new URL(await link.inputValue()).searchParams.has('pin')).toBe(false);
+ const link=page.getByLabel('Presentation share URL',{exact:true});await expect(link).toHaveValue(/present\.html\?pin=/);expect(new URL(await link.inputValue()).searchParams.get('pin')).toBe(MOCK_PIN);
  expect(await page.evaluate(()=>JSON.stringify(sessionStorage))).not.toContain('9990000001');
+ expect(await page.evaluate(()=>JSON.stringify(localStorage))).not.toContain('9990000001');
+});
+
+test('a device without a remembered PIN asks for it before sharing, and refuses another school\'s PIN',async({page,browser})=>{
+ const school=mockSchool();await school.install(page);await newPresentation(page);
+ await page.getByLabel('Presentation name').fill('Signed in from another app');await saveCloud(page);
+ // Same as signing in from HTML Studio: the cookie session is here, but this device has no PIN.
+ await page.evaluate(()=>localStorage.removeItem('slide-studio-school-pin'));await page.reload();
+ await page.getByRole('button',{name:'My cloud',exact:false}).first().click();
+ await page.getByRole('button',{name:'Copy share URL for Signed in from another app',exact:true}).click();
+ await expect(page.getByRole('alert')).toContainText('Enter your school PIN');
+ await page.getByLabel('School PIN for the link',{exact:true}).fill(OTHER_SCHOOL_PIN);
+ await page.getByRole('button',{name:'Create link with this PIN'}).click();
+ await expect(page.getByRole('alert')).toContainText('different school');
+ await expect(page.getByLabel('Presentation share URL',{exact:true})).toHaveCount(0);
+ await page.getByLabel('School PIN for the link',{exact:true}).fill(MOCK_PIN);
+ await page.getByRole('button',{name:'Create link with this PIN'}).click();
+ const link=page.getByLabel('Presentation share URL',{exact:true});await expect(link).toHaveValue(/present\.html\?pin=/);
+ const href=await link.inputValue();expect(new URL(href).searchParams.get('pin')).toBe(MOCK_PIN);
+ expect(await page.evaluate(()=>localStorage.getItem('slide-studio-school-pin'))).toBe(MOCK_PIN);
+ // The link opens the right school's copy; the same link with another school's PIN does not.
+ const context=await browser.newContext();const viewer=await context.newPage();await school.install(viewer);
+ await viewer.goto(href);await expect(viewer.locator('.present-overlay .slide')).toBeVisible();
+ const wrong=new URL(href);wrong.searchParams.set('pin',OTHER_SCHOOL_PIN);
+ await viewer.goto(wrong.href);await expect(viewer.getByRole('alert')).toContainText('unavailable');
+ await context.close();
 });

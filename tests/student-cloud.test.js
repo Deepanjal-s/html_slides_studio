@@ -35,3 +35,10 @@ test('cloud documents deduplicate repeated media and strip local cloud ownership
 test('broken optional SSO configuration returns a recoverable error without crashing guest startup',async()=>{
  const api=createStudentCloud({baseUrl:'invalid'});await assert.rejects(api.restore(),/keep creating/);
 });
+test('the school PIN goes to login and share exactly like HTML Studio sends it, and never in later calls',async()=>{
+ const calls=[];const api=createStudentCloud({fetcher:async(url,options)=>{calls.push({url:String(url),body:options.body?JSON.parse(options.body):null});const u=String(url);return Response.json(u.endsWith('/login')?session:u.endsWith('/action')?{data:[]}:{data:{id:'p',share_token:'t'}});}});
+ const signed=await api.signIn('00123','+12025550123','5050');await api.list(signed);await api.share(signed,'p','5050');await api.unshare(signed,'p');
+ assert.deepEqual(calls[0].body,{admission:'00123',phone:'+12025550123',pin:'5050'});
+ assert.deepEqual(calls[1].body,{action:'list',payload:{}});
+ assert.deepEqual(calls[2].body,{action:'share',id:'p',pin:'5050'});assert.deepEqual(calls[3].body,{action:'unshare',id:'p'});
+});
