@@ -30,7 +30,7 @@ export default function PresentationPage(){
         if(!deck)throw new Error('These local slides are no longer available. Choose Present again in the editor. Local preview links work only in the browser where they were created.');
       }else{
         setProgress('Loading the shared presentation…');
-        const saved=await createStudentCloud().readShared(link.id,link.token);
+        const saved=await createStudentCloud().readShared(link.id,link.token,link.pin);
         if(cancelled)return;
         setProgress('Preparing pictures and slides…');
         deck=await unpackCloudDocument(saved.document);

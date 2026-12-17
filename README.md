@@ -111,13 +111,13 @@ Use **Sign out** inside **My cloud** when finished. Sign-in lasts up to eight ho
 
 If the internet is unavailable, keep working locally and try your cloud save again later. The app never reports a failed cloud request as saved. Presentations can contain up to 500 slides and a cloud document can be up to 40 MB; repeated embedded media is stored once per document to reduce upload size. You can always export a PPTX backup.
 
-If the school sign-in service is unavailable, keep working locally and ask your teacher to check its setup. No school PIN is needed in this client. You can dismiss sign-in with **Keep creating on this device**.
+Sign-in asks for the **school PIN** first, then the admission number and registered phone. One sign-in service serves every school, and the PIN tells it which school (and which Supabase project) to check. The PIN field is masked; after a successful sign-in this device remembers the PIN and pre-fills it next time, and **Forget it** removes it. The phone number is never stored. If the school sign-in service is unavailable, keep working locally and ask your teacher to check its setup. You can dismiss sign-in with **Keep creating on this device**.
 
 ### Share the current presentation in one click
 
 Choose **Share** in the editor top bar. The app signs you in if necessary, saves the current deck, enables its read-only link and shows a QR code plus **Copy link**. The QR is generated locally; a loading indicator appears while saving and preparing it.
 
-Share links use `present.html?id=<cloud-row-UUID>#share=<read-only-token>`. They contain no admission, phone or school PIN. Anyone holding a link can view the saved presentation without sign-in. Speaking notes are excluded. **My cloud → Stop sharing** revokes its link; sharing again creates a new token. Cloud viewing requires internet. Local **Present** still opens a separate viewer tab and works offline after the app is cached.
+Share links use `present.html?pin=<school-PIN>&id=<cloud-row-UUID>#share=<read-only-token>`. The school PIN tells the sign-in service which school holds the presentation, so a link opens the right school's copy. The link contains no admission number or phone. A link is made with the PIN remembered at sign-in; if this device has none (for example, you signed in from HTML Studio), the Share dialog asks for it once, and a PIN for a different school is refused. On a single-school sign-in service the PIN is optional and links work without it. Anyone holding a link can view the saved presentation without sign-in. Speaking notes are excluded. **My cloud → Stop sharing** revokes its link; sharing again creates a new token. Cloud viewing requires internet. Local **Present** still opens a separate viewer tab and works offline after the app is cached.
 
 ### Editor keyboard shortcuts
 

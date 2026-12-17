@@ -45,9 +45,11 @@ export async function openLocalPresenter(presentation,start=0){
   try{await storePresenterSnapshot(id,structuredClone(presentation));}
   catch{throw new Error('This device could not prepare your slides. Free some browser storage or save a PowerPoint copy.');}
 }
-export function buildShareUrl({id,token,start=0},base=window.location.href){
+// pin: the school PIN. The shared sign-in server serves several schools, and the PIN tells it which one holds the presentation.
+export function buildShareUrl({pin,id,token,start=0},base=window.location.href){
   if(!UUID.test(id || '')||!UUID.test(token || ''))throw new Error('A valid shared presentation and token are required.');
   const url=presenterUrl(base);
+  if(String(pin || '').trim())url.searchParams.set('pin',String(pin).trim());
   url.searchParams.set('id',id);
   if(start>0)url.searchParams.set('start',String(Math.floor(start)));
   url.hash=new URLSearchParams({share:token}).toString();
