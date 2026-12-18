@@ -1,3 +1,6 @@
+import {showActivities} from './lib/studioActivities';
+import {createStudentSso} from './lib/studentSso';
+import {SSO_URL} from './lib/studentCloud';
 import React, { useState, useEffect, useRef } from 'react';
 import Desktop from './components/Desktop';
 import ImportPage from './components/ImportPage';
@@ -352,6 +355,15 @@ function App() {
   return (
     <StudentCloud currentPresentation={currentPres} onLoad={openCloudPresentation} onSaved={recordCloudSave}>
     <div className="student-app">
+      <button type="button" onClick={() => showActivities({
+        api:createStudentSso({baseUrl:SSO_URL,appId:'levelup'}), studio:'slide',
+        openTemplate:(blob,title)=>importFile(new File([blob],title+'.pptx')),
+        currentFile:async()=>{
+          if(!currentPres) throw Error('Open the presentation you want to turn in.');
+          const {createPptx}=await import('./lib/pptx');
+          return (await createPptx(currentPres)).blob;
+        }
+      })}>Assigned activities</button>
       <input ref={importInput} type="file" accept=".pptx,application/vnd.openxmlformats-officedocument.presentationml.presentation" hidden onChange={event=>{const file=event.target.files?.[0];event.target.value='';importFile(file);}} aria-label="Import PowerPoint presentation" />
       {!loaded ? <p role="status">Getting your studio ready…</p> : screen==='import' ? (
         <ImportPage onNavigate={navigate} onTour={startPageTour} onChoose={()=>importInput.current?.click()} onFile={importFile} fileBusy={fileBusy} onBack={currentPresId?()=>setScreen('home'):undefined}/>
