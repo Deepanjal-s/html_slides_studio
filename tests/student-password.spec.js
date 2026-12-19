@@ -1,0 +1,25 @@
+import {expect,test} from '@playwright/test';
+import {mockSchool,MOCK_PIN} from './helpers/mockSchool.js';
+test('class PIN sign-in, first password, then sign-in with the password only',async({page})=>{
+  const school=mockSchool();school.flags.classPin='123456';await school.install(page);
+  await page.goto('/');await page.getByRole('button',{name:'Student sign in'}).first().click();
+  const cloud=page.locator('.student-cloud-dialog'),field=name=>cloud.getByLabel(name,{exact:true});
+  const signOut=async()=>{await cloud.getByRole('button',{name:'Sign out'}).click();await expect(field('School PIN')).toBeVisible();};
+  const classPin=cloud.locator('#student-class-pin');
+  await field('School PIN').fill(MOCK_PIN);await field('Admission number').fill('STUDENT-A');await field('Registered phone number').fill('9990000001');await classPin.fill('000000');
+  await cloud.getByRole('button',{name:/Sign in to my cloud/}).click();await expect(cloud.getByRole('alert')).toContainText("Those details didn't work");
+  await expect(classPin).toHaveValue('');await expect(field('Registered phone number')).toHaveValue('');
+  await classPin.fill('123456');await field('Registered phone number').fill('9990000001');await cloud.getByRole('button',{name:/Sign in to my cloud/}).click();
+  await expect(cloud.getByText('You have no password yet.')).toBeVisible();
+  await cloud.getByRole('button',{name:'Set a password'}).click();
+  const dialog=page.locator('.student-password-dialog');await expect(dialog.getByLabel('School PIN')).toHaveValue(MOCK_PIN);
+  await dialog.getByLabel('Admission number').fill('STUDENT-A');await dialog.getByLabel('Registered phone number').fill('9990000001');await dialog.getByLabel(/Class PIN/).fill('123456');
+  await dialog.getByLabel('New password',{exact:true}).fill('a good password');await dialog.getByLabel('New password again').fill('something else');
+  await dialog.getByRole('button',{name:'Save password'}).click();await expect(dialog.getByRole('alert')).toContainText('different');
+  await dialog.getByLabel('New password again').fill('a good password');await dialog.getByRole('button',{name:'Save password'}).click();
+  await expect(dialog).toHaveCount(0);await expect(cloud.getByText('Your password is saved.')).toBeVisible();await expect(cloud.getByText('You have no password yet.')).toHaveCount(0);
+  await signOut();await cloud.getByLabel('My password').check();await expect(classPin).toHaveCount(0);
+  await field('Admission number').fill('STUDENT-A');await field('Password').fill('a good password');await cloud.getByRole('button',{name:/Sign in to my cloud/}).click();
+  await expect(cloud.getByText('Hello, Test A!')).toBeVisible();
+  expect(await page.evaluate(()=>JSON.stringify({...localStorage,...sessionStorage}))).not.toMatch(/a good password|123456|9990000001/);
+});

@@ -7,7 +7,7 @@ const presentation={id:'local',title:'Cloud test',updatedAt:123,slides:[{id:'s1'
 test('SSO cloud sends admission/phone only at login, uses cookies and CSRF thereafter',async()=>{
  const calls=[];const api=createStudentCloud({fetcher:async(url,options)=>{calls.push({url:String(url),options});return Response.json(String(url).endsWith('/login')?session:{data:[]});}});
  const signed=await api.signIn('00123','+12025550123');await api.list(signed);
- assert.deepEqual(JSON.parse(calls[0].options.body),{admission:'00123',phone:'+12025550123'});
+ assert.deepEqual(JSON.parse(calls[0].options.body),{method:'class_pin',admission:'00123',phone:'+12025550123'});
  assert.deepEqual(JSON.parse(calls[1].options.body),{action:'list',payload:{}});
  assert.equal(calls[1].options.credentials,'include');assert.equal(calls[1].options.headers['X-CSRF-Token'],'csrf');
  assert.equal(calls[1].options.headers.apikey,undefined);assert.ok(calls.every(c=>!c.url.includes('00123')));
@@ -38,7 +38,7 @@ test('broken optional SSO configuration returns a recoverable error without cras
 test('the school PIN goes to login and share exactly like HTML Studio sends it, and never in later calls',async()=>{
  const calls=[];const api=createStudentCloud({fetcher:async(url,options)=>{calls.push({url:String(url),body:options.body?JSON.parse(options.body):null});const u=String(url);return Response.json(u.endsWith('/login')?session:u.endsWith('/action')?{data:[]}:{data:{id:'p',share_token:'t'}});}});
  const signed=await api.signIn('00123','+12025550123','5050');await api.list(signed);await api.share(signed,'p','5050');await api.unshare(signed,'p');
- assert.deepEqual(calls[0].body,{admission:'00123',phone:'+12025550123',pin:'5050'});
+ assert.deepEqual(calls[0].body,{method:'class_pin',admission:'00123',phone:'+12025550123',pin:'5050'});
  assert.deepEqual(calls[1].body,{action:'list',payload:{}});
  assert.deepEqual(calls[2].body,{action:'share',id:'p',pin:'5050'});assert.deepEqual(calls[3].body,{action:'unshare',id:'p'});
 });

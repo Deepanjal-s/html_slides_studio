@@ -3,7 +3,7 @@
 export const MOCK_PIN='5050',OTHER_SCHOOL_PIN='6060';
 const pinError=pin=>!pin?[400,'PIN_REQUIRED','Enter your school PIN.']:pin===MOCK_PIN?null:pin===OTHER_SCHOOL_PIN?null:[400,'SCHOOL_PIN_REJECTED','That school PIN did not work. Check it with your teacher.'];
 export function mockSchool(){
-  const documents=new Map(),sessions=new Map();const flags={offline:false,missing:false,sharedResponseGate:null};let requests=0;
+  const documents=new Map(),sessions=new Map(),passwords=new Map();const flags={offline:false,missing:false,sharedResponseGate:null};let requests=0;
   const install=async page=>{
     await page.route('https://sso.technikh.com/api/**',async route=>{
       requests++;if(flags.offline)return route.abort('failed');
@@ -11,13 +11,18 @@ export function mockSchool(){
       const failure=(status,code,message)=>route.fulfill({status,json:{error:{code,message}}});
       const send=data=>route.fulfill({json:data});
       const token=req.headers().cookie?.match(/mock-sso=([^;]+)/)?.[1],student=sessions.get(token);
-      if(path==='/api/auth/login'){
+      if(path==='/api/auth/login'||path==='/api/auth/password'){
         const rejected=pinError(body.pin);if(rejected)return failure(...rejected);
         // The other school's PIN is valid, but these students are not in that school.
         if(body.pin!==MOCK_PIN)return failure(401,'STUDENT_REJECTED','Unable to verify these details. Check your admission number and registered phone number, or contact the school.');
         const admission=body.admission?.toLowerCase();
+        const setting=path.endsWith('/password'),failed=()=>failure(401,'STUDENT_REJECTED',"Those details didn't work. Check them, or use your class PIN to set a new password.");
+        // flags.classPin: this school uses class PINs and passwords. Otherwise only the phone is checked.
+        if(!setting&&body.method==='password'){if(!body.password||passwords.get(admission)!==body.password)return failed();body.phone=admission==='student-a'?'9990000001':'9990000002';}
+        else if(flags.classPin&&body.classPin!==flags.classPin)return failed();
+        if(setting)passwords.set(admission,body.newPassword);
         if(!(admission==='student-a'&&body.phone==='9990000001'||admission==='student-b'&&body.phone==='9990000002'))return failure(401,'STUDENT_REJECTED','Unable to verify these details. Check your admission number and registered phone number, or contact the school.');
-        const next={student:{name:admission==='student-a'?'Test A':'Test B'},school:{name:'Mock School'},accountKey:admission,csrfToken:crypto.randomUUID(),expiresAt:Date.now()+28800000};
+        const next={student:{name:admission==='student-a'?'Test A':'Test B'},school:{name:'Mock School'},accountKey:admission,...(flags.classPin?{passwords:true,mustSetPassword:!passwords.has(admission)}:{}),csrfToken:crypto.randomUUID(),expiresAt:Date.now()+28800000};
         const id=crypto.randomUUID();sessions.set(id,next);
         return route.fulfill({headers:{'Set-Cookie':`mock-sso=${id}; Path=/; Secure; HttpOnly; SameSite=None`},json:next});
       }
